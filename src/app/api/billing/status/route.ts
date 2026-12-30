@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { stripeConfigured } from "@/lib/env";
+import { stripeConfigured, stripeMode } from "@/lib/env";
 import { PLANS } from "@/lib/stripe";
 import { getProfile } from "@/lib/store";
 
@@ -12,6 +12,7 @@ export async function GET() {
   return NextResponse.json({
     profile,
     stripeConfigured: stripeConfigured(),
+    stripeMode: stripeMode(),
     plans: PLANS,
     demoMode: user.isDemo,
   });

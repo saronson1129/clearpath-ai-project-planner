@@ -5,8 +5,10 @@ import { getStripe } from "@/lib/stripe";
 /**
  * POST /api/billing/webhook
  * Stripe sends subscription events here (checkout.session.completed,
- * customer.subscription.updated, customer.subscription.deleted).
- * Set STRIPE_WEBHOOK_SECRET and run: stripe listen --forward-to localhost:3000/api/billing/webhook
+ * customer.subscription.created, customer.subscription.updated, customer.subscription.deleted).
+ * The signature is checked with STRIPE_WEBHOOK_SECRET.
+ * Live endpoint: https://clearpath-ai-project-planner.vercel.app/api/billing/webhook (see PAYMENTS.md).
+ * Local test: stripe listen --forward-to localhost:3000/api/billing/webhook
  *
  * When SUPABASE_SERVICE_ROLE_KEY is set, profile rows are updated directly.
  * In local demo mode the profile is stored in .data/db.json.

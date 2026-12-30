@@ -2,8 +2,17 @@ export function supabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
+/**
+ * Stripe is on when the secret key is set (test or live).
+ * STRIPE_PRICE_ID is optional: without it, Checkout uses the built-in $49/month USD price.
+ */
 export function stripeConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID);
+  return Boolean(process.env.STRIPE_SECRET_KEY);
+}
+
+/** "live" when the secret key starts with sk_live_, otherwise "test". */
+export function stripeMode(): "live" | "test" {
+  return (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_live_") ? "live" : "test";
 }
 
 /** True when the app runs on a hosting platform (for example Vercel), where the local file store does not work. */
