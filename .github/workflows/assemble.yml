@@ -1,0 +1,48 @@
+name: assemble
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Assemble large files
+        run: |
+          node -e '
+          const fs = require("fs");
+          const join = (out, base, n) => fs.writeFileSync(out, Array.from({ length: n }, (_, i) => fs.readFileSync(".clearpath_parts/" + base + ".part" + (i + 1), "utf8")).join(""));
+          join("src/lib/i18n.ts", "i18n", 3);
+          join("src/lib/export.ts", "export", 4);
+          console.log("i18n", fs.statSync("src/lib/i18n.ts").size, "export", fs.statSync("src/lib/export.ts").size);
+          '
+      - name: Create lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install deps
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Typecheck
+        run: |
+          npx tsc --noEmit > /tmp/tsc.txt 2>&1
+          echo "tsc_exit=$?" >> /tmp/tsc.txt
+          true
+      - name: Write status
+        run: |
+          {
+            echo "i18n_bytes=$(stat -c%s src/lib/i18n.ts)"
+            echo "export_bytes=$(stat -c%s src/lib/export.ts)"
+            cat /tmp/tsc.txt
+          } > assemble-status.txt
+      - name: Commit
+        run: |
+          rm -rf .clearpath_parts
+          git config user.name "Steve Aronson"
+          git config user.email "311590930+saronson1129@users.noreply.github.com"
+          git add -A
+          git commit -m "Assemble i18n and export modules, add package-lock"
+          git push
