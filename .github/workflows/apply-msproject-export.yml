@@ -45,24 +45,26 @@ jobs:
           console.log("updated export.ts", e.length, "README.md", r.length);
           NODE
       - name: Install deps
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
       - name: Typecheck and test
         run: |
+          set +e
           npx tsc --noEmit > /tmp/checks.txt 2>&1
           echo "tsc_exit=$?" >> /tmp/checks.txt
           npm test >> /tmp/checks.txt 2>&1
           echo "test_exit=$?" >> /tmp/checks.txt
-          true
+          cat /tmp/checks.txt
       - name: Write status
         run: |
           {
             echo "export_bytes=$(stat -c%s src/lib/export.ts)"
-            grep -E 'tsc_exit=|test_exit=|^# (tests|pass|fail)|^ℹ (tests|pass|fail)|not ok' /tmp/checks.txt
+            grep -E 'tsc_exit=|test_exit=|^# (tests|pass|fail)|not ok' /tmp/checks.txt
           } > apply-status.txt
+          cat apply-status.txt
       - name: Commit
         run: |
           git config user.name "Steve Aronson"
           git config user.email "311590930+saronson1129@users.noreply.github.com"
-          git add -A
+          git add src/lib/export.ts README.md apply-status.txt
           git commit -m "Use MS Project standard model and XML builder in exports; update docs"
           git push
