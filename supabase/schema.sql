@@ -145,6 +145,19 @@ create table if not exists public.trello_tokens (
 );
 alter table public.trello_tokens enable row level security;
 
+-- ---------- Monday tokens (one row per user, server-only) ----------
+-- Tokens are read and written only by the server with the service role key.
+-- Row level security is on and there are no user policies, so browsers cannot read tokens.
+create table if not exists public.monday_tokens (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  token text not null,
+  monday_user_id text,
+  monday_user_name text,
+  connected_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.monday_tokens enable row level security;
+
 -- ============================================================
 -- Row Level Security: each user sees and changes only their own rows
 -- ============================================================
