@@ -20,11 +20,20 @@ export type DemoTrelloToken = {
   connectedAt: string;
 };
 
+export type DemoMondayToken = {
+  token: string;
+  mondayUserId?: string;
+  mondayUserName?: string;
+  connectedAt: string;
+};
+
 export type DemoDB = {
   workspaces: Workspace[];
   profiles: Record<string, DemoProfile>;
   /** Local demo only: per-user Trello tokens. Hosted mode uses the Supabase table trello_tokens. */
   trelloTokens?: Record<string, DemoTrelloToken>;
+  /** Local demo only: per-user Monday API tokens. Hosted mode uses the Supabase table monday_tokens. */
+  mondayTokens?: Record<string, DemoMondayToken>;
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -40,9 +49,14 @@ export function readDemoDb(): DemoDB {
   try {
     const raw = fs.readFileSync(DB_FILE, "utf8");
     const parsed = JSON.parse(raw) as DemoDB;
-    return { workspaces: parsed.workspaces || [], profiles: parsed.profiles || {}, trelloTokens: parsed.trelloTokens || {} };
+    return {
+      workspaces: parsed.workspaces || [],
+      profiles: parsed.profiles || {},
+      trelloTokens: parsed.trelloTokens || {},
+      mondayTokens: parsed.mondayTokens || {},
+    };
   } catch {
-    return { workspaces: [], profiles: {}, trelloTokens: {} };
+    return { workspaces: [], profiles: {}, trelloTokens: {}, mondayTokens: {} };
   }
 }
 
