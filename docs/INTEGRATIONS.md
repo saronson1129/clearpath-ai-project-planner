@@ -1,7 +1,7 @@
 # ClearPath AI Project Planner - Tool integrations
 
-Trello is a live connector. A user connects their own Trello account and exports a plan as a new Trello board.
-Asana, Jira and Monday are still placeholders. Their buttons only save a connection record and make no external calls.
+Trello and Monday are live connectors. A user connects their own account and exports a plan as a new board.
+Asana and Jira are still placeholders. Their buttons only save a connection record and make no external calls.
 
 ## 1. Set up the shared Trello API key (one time, admin)
 
@@ -21,17 +21,24 @@ Never put a real key in the repository or in `.env.example`.
 If `TRELLO_API_KEY` is empty, the workspace **Integrations** tab shows "Trello is not set up yet" and the Connect button is disabled.
 The rest of the app keeps working.
 
-## 2. Database table for Trello tokens (one time)
+Monday needs no shared app key. Each user pastes their own Monday API token (see section 5).
 
-The user token is stored on the server in the Supabase table `public.trello_tokens`, one row per user.
-The app uses `SUPABASE_SERVICE_ROLE_KEY` to read and write this table. Row level security is on and there are no user
+## 2. Database tables for tool tokens (one time)
+
+User tokens are stored on the server in two Supabase tables, one row per user:
+
+- `public.trello_tokens`: the Trello access token, member id and username.
+- `public.monday_tokens`: the Monday API token, Monday user id and user name.
+
+The app uses `SUPABASE_SERVICE_ROLE_KEY` to read and write these tables. Row level security is on and there are no user
 policies, so a browser cannot read any token. A user only ever gets their own connection status, never a token.
 
 If you set up Supabase before this change, run `supabase/schema.sql` again in the Supabase SQL Editor.
 It is safe to run again. It adds:
 
 - the table `public.trello_tokens` (with row level security on and no user policies),
-- the optional task columns `priority` and `subtasks` (used for Trello labels and checklists).
+- the table `public.monday_tokens` (with row level security on and no user policies),
+- the optional task columns `priority` and `subtasks` (used for Trello labels and checklists, and Monday priority and subtasks).
 
 `SUPABASE_SERVICE_ROLE_KEY` is already needed for Stripe webhooks. Add it in Vercel if it is missing.
 
@@ -67,18 +74,69 @@ It is safe to run again. It adds:
 7. Clear error messages appear when Trello is not set up, the user is not connected, or the Trello API call fails.
    The export creates a new board each time, so you can export again after edits.
 
-## 5. Files involved
+## 5. How a user connects Monday
+
+Each user pastes their own Monday personal API token. There is no shared app key.
+
+How to get the token:
+
+1. Sign in to Monday at https://monday.com.
+2. Click your **avatar** (profile picture) in the top-right corner.
+3. Open **Developers** -> **My apps** (or go to the developer center at https://developer.monday.com and open
+   **API token**).
+4. Open the **API token** section and copy your personal token.
+5. In ClearPath, open a project -> **Integrations** -> **Monday** card.
+6. Paste the token in the **Monday API token** field (it is a password field) and click **Connect Monday**.
+7. ClearPath checks the token with Monday (`{ me { id name } }`) and saves it for this user on the server.
+8. The card shows **Connected as &lt;name&gt;**. To remove access, click **Disconnect Monday**. The saved token is deleted.
+
+If the token is not valid, ClearPath shows a clear error and does not save it.
+
+## 6. Export a plan to Monday
+
+1. In the **Integrations** tab, with Monday connected, click **Export to Monday**.
+2. ClearPath creates a new public Monday board named after the project, in the first workspace the user has
+   (or the default workspace when the user has none).
+3. Columns on the new board:
+   - **Description** (long text),
+   - **Due date** (date),
+   - **Priority** (status with the labels Low, Medium, High, Critical),
+   - **Owner** (text), only when at least one task has an owner.
+4. Groups:
+   - one group per phase, in the order the phases first appear in the plan;
+   - tasks with no phase go to a **General** group when other tasks have phases;
+   - if no task has a phase, the board uses **To Do**, **In Progress** and **Done** (from task progress).
+5. Items: one item per task, in its group, in task order. Each item has:
+   - the task name;
+   - a description with owner, duration, start, finish, deliverable and notes, plus a subtask checklist
+     (`- [ ] ...`) when the task has subtasks;
+   - a due date set to the finish date (YYYY-MM-DD) when the task has one;
+   - a priority label when the task has a priority;
+   - an owner text value when the task has an owner.
+6. Column titles, group names, priority labels and item descriptions follow the project output language
+   (English, Spanish, French, German, Portuguese or Italian).
+7. The page shows "The Monday board is ready." with an **Open board in Monday** link
+   (`https://<account>.monday.com/boards/<id>`). The link is also saved on the workspace connection record and
+   shown after a reload.
+8. Clear error messages appear when the user is not connected, the token is not valid, or the Monday API call fails.
+   The export creates a new board each time, so you can export again after edits.
+
+## 7. Files involved
 
 - `src/lib/trello.ts`: authorize URL and app name.
 - `src/lib/trelloMapping.ts`: pure plan-to-board mapping (lists, cards, descriptions, due dates, labels, checklists).
 - `src/lib/trelloApi.ts`: Trello REST API calls (server only).
 - `src/lib/trelloExport.ts`: creates the board, lists, labels, cards and checklists on Trello.
-- `src/lib/trelloTokens.ts`: saves, reads and deletes the per-user token (Supabase service role or local demo file).
-- `src/app/api/integrations/trello/status/route.ts`: connection status and authorize URL for the UI.
-- `src/app/api/integrations/trello/connect/route.ts`: checks and saves the token.
-- `src/app/api/integrations/trello/disconnect/route.ts`: deletes the token.
-- `src/app/api/integrations/trello/callback/page.tsx`: return page that reads the token from the URL fragment.
-- `src/app/api/workspaces/[id]/integrations/trello/export/route.ts`: export endpoint.
+- `src/lib/trelloTokens.ts`: saves, reads and deletes the per-user Trello token (Supabase service role or local demo file).
+- `src/lib/mondayMapping.ts`: pure plan-to-board mapping (groups, columns, items, column values).
+- `src/lib/mondayApi.ts`: Monday GraphQL API calls (server only).
+- `src/lib/mondayExport.ts`: creates the board, columns, groups and items on Monday.
+- `src/lib/mondayTokens.ts`: saves, reads and deletes the per-user Monday token (Supabase service role or local demo file).
+- `src/app/api/integrations/trello/*`: status, connect, disconnect routes and the callback page.
+- `src/app/api/integrations/monday/*`: status, connect and disconnect routes.
+- `src/app/api/workspaces/[id]/integrations/trello/export/route.ts`: Trello export endpoint.
+- `src/app/api/workspaces/[id]/integrations/monday/export/route.ts`: Monday export endpoint.
 - `src/components/tabs/IntegrationsTab.tsx`: Connect, Disconnect and Export UI.
 - `src/lib/lexicon/integrations.ts`: UI and export labels in six languages.
-- `src/lib/trelloMapping.test.ts`: tests for the pure mapping code.
+- `src/lib/trelloMapping.test.ts`: tests for the pure Trello mapping code.
+- `src/lib/mondayMapping.test.ts`: tests for the pure Monday mapping code.
