@@ -6,6 +6,7 @@ import { useI18n } from "@/components/I18nProvider";
 type BillingStatus = {
   profile: { plan: "trial" | "pro"; status: string; trialEndsAt: string; stripeCustomerId?: string };
   stripeConfigured: boolean;
+  stripeMode?: "live" | "test";
   demoMode: boolean;
 };
 
@@ -13,6 +14,7 @@ export default function PricingPage() {
   const { t } = useI18n();
   const [status, setStatus] = useState<BillingStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [portalBusy, setPortalBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "ok" | "warn" | "error"; text: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -75,7 +77,31 @@ export default function PricingPage() {
     }
   }
 
+  async function openPortal() {
+    setPortalBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/billing/portal", { method: "POST" });
+      const data = await res.json();
+      if (data.configured && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      if (data.configured === false) {
+        setNotice({ kind: "warn", text: t("pri.stripeNote") });
+      } else {
+        setNotice({ kind: "error", text: data.error || t("pri.portalError") });
+      }
+    } catch {
+      setNotice({ kind: "error", text: t("pri.portalError") });
+    } finally {
+      setPortalBusy(false);
+    }
+  }
+
   const plan = status?.profile.plan || "trial";
+  const hasCustomer = Boolean(status?.profile.stripeCustomerId);
+  const showPortal = Boolean(status?.stripeConfigured) && (plan === "pro" || hasCustomer);
 
   return (
     <div className="space-y-6">
@@ -145,15 +171,23 @@ export default function PricingPage() {
           <div className="mt-auto space-y-2">
             {plan === "pro" ? (
               <span className="badge bg-emerald-100 text-emerald-800">{t("pri.currentPlan")}: Pro</span>
-            ) : (
+            ) : null}
+            {showPortal ? (
+              <button onClick={openPortal} disabled={portalBusy} className="btn-primary w-full">
+                {portalBusy ? t("pri.manageProcessing") : t("pri.manage")}
+              </button>
+            ) : null}
+            {plan !== "pro" ? (
               <button onClick={upgrade} disabled={busy} className="btn-primary w-full">
                 {busy ? t("pri.processing") : t("pri.upgrade")}
               </button>
-            )}
+            ) : null}
             {status && !status.stripeConfigured ? (
               <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{t("pri.stripeNote")}</p>
-            ) : status?.stripeConfigured ? (
+            ) : status?.stripeMode === "test" ? (
               <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">{t("pri.testMode")}</p>
+            ) : status?.stripeConfigured ? (
+              <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">{t("pri.liveNote")}</p>
             ) : null}
           </div>
         </div>
