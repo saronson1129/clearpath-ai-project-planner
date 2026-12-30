@@ -6,15 +6,16 @@ import { de } from "./de";
 import { pt } from "./pt";
 import { it } from "./it";
 import { BILLING_UI } from "./billing";
+import { TRELLO_UI } from "./integrations";
 
 /** Bundled phrase dictionaries. English keys -> translated values. Keys are identical in every file. */
 export const LEXICONS: Record<Language, Record<string, string>> = {
-  en: { ...en, ...BILLING_UI.en },
-  es: { ...es, ...BILLING_UI.es },
-  fr: { ...fr, ...BILLING_UI.fr },
-  de: { ...de, ...BILLING_UI.de },
-  pt: { ...pt, ...BILLING_UI.pt },
-  it: { ...it, ...BILLING_UI.it },
+  en: { ...en, ...BILLING_UI.en, ...TRELLO_UI.en },
+  es: { ...es, ...BILLING_UI.es, ...TRELLO_UI.es },
+  fr: { ...fr, ...BILLING_UI.fr, ...TRELLO_UI.fr },
+  de: { ...de, ...BILLING_UI.de, ...TRELLO_UI.de },
+  pt: { ...pt, ...BILLING_UI.pt, ...TRELLO_UI.pt },
+  it: { ...it, ...BILLING_UI.it, ...TRELLO_UI.it },
 };
 
 export const ALL_PHRASES = en;
