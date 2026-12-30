@@ -1,0 +1,68 @@
+name: apply-msproject-export
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Update export.ts and README.md
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          let e = fs.readFileSync("src/lib/export.ts", "utf8");
+          if (!e.includes('import { buildMsProjectXml } from "./msProject";')) {
+            const imp = 'import type { StatusReport } from "./report";';
+            if (!e.includes(imp)) throw new Error("import marker not found");
+            e = e.replace(imp, imp + '\nimport { buildMsProjectXml } from "./msProject";');
+          }
+          const a = e.indexOf("/* ============================================================\n * MS Project XML");
+          const b = e.indexOf("/* ============================================================\n * XLSX");
+          if (a < 0 || b < 0 || b < a) throw new Error("XML block markers not found");
+          e = e.slice(0, a) + e.slice(b);
+          fs.writeFileSync("src/lib/export.ts", e);
+          let r = fs.readFileSync("README.md", "utf8");
+          const old1 = "**The MS Project XML** follows the Microsoft Project XML (MSPDI) format: project dates, calendar with holidays, WBS/outline numbers, tasks, durations, all four dependency types with lag, milestones, critical flag, total slack, baseline dates, resources and assignments. It opens in Microsoft Project and can be imported in Primavera P6.";
+          const new1 = "**The MS Project XML** follows the Microsoft Project XML (MSPDI) format and the Microsoft Project data model (`src/lib/msProject.ts`): project dates, a Standard calendar with holidays, hierarchical WBS codes and outline levels (phase summary tasks with subtasks), task name, duration in working days, Start/Finish, predecessors with FS/SS/FF/SF links and lag, constraints (Start No Earlier Than), milestone flag (zero duration), resources and assignments, cost, % complete, notes and baseline dates. It uses an 8-hour working day (08:00-12:00, 13:00-17:00), 480 minutes per day, 2400 minutes per week and 20 days per month; the workspace calendar controls the working week and holidays. The XML is checked against the Microsoft Project 2007 MSPDI schema in this project's checks, but it was not opened in real Microsoft Project here.";
+          if (!r.includes(old1)) throw new Error("README paragraph not found");
+          r = r.replace(old1, new1);
+          const old2 = "Run `npm test`. The suite uses fixed small cases: FS chain over a weekend, FS chain with a lag, SS/FF/SF links, holidays, calendar-day tasks, a 4-day week, critical path and float on a diamond network, a 5-working-day slip on a critical task (and a slip inside float), baseline variance, circular dependencies, milestones. 13 tests.";
+          const new2 = "Run `npm test`. The engine suite uses fixed small cases: FS chain over a weekend, FS chain with a lag, SS/FF/SF links, holidays, calendar-day tasks, a 4-day week, critical path and float on a diamond network, a 5-working-day slip on a critical task (and a slip inside float), baseline variance, circular dependencies, milestones. The planner suite checks generated dependencies and brief wording. The MS Project suite checks the standard model fields, hierarchy, predecessor types and lag, constraints, milestones, resources, assignments, XML element order and every export format. 22 tests.";
+          if (!r.includes(old2)) throw new Error("README test paragraph not found");
+          r = r.replace(old2, new2);
+          const old3 = "    export.ts                    standard JSON model, xlsx, csv, docx, pdf, MS Project XML, import";
+          const new3 = "    export.ts                    standard JSON model, xlsx, csv, docx, pdf, import\n    msProject.ts                 MS Project standard model, hierarchical WBS/summary tasks, MSPDI XML";
+          if (!r.includes(old3)) throw new Error("README file tree line not found");
+          r = r.replace(old3, new3);
+          fs.writeFileSync("README.md", r);
+          console.log("updated export.ts", e.length, "README.md", r.length);
+          NODE
+      - name: Install deps
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Typecheck and test
+        run: |
+          npx tsc --noEmit > /tmp/checks.txt 2>&1
+          echo "tsc_exit=$?" >> /tmp/checks.txt
+          npm test >> /tmp/checks.txt 2>&1
+          echo "test_exit=$?" >> /tmp/checks.txt
+          true
+      - name: Write status
+        run: |
+          {
+            echo "export_bytes=$(stat -c%s src/lib/export.ts)"
+            grep -E 'tsc_exit=|test_exit=|^# (tests|pass|fail)|^ℹ (tests|pass|fail)|not ok' /tmp/checks.txt
+          } > apply-status.txt
+      - name: Commit
+        run: |
+          git config user.name "Steve Aronson"
+          git config user.email "311590930+saronson1129@users.noreply.github.com"
+          git add -A
+          git commit -m "Use MS Project standard model and XML builder in exports; update docs"
+          git push
