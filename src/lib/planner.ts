@@ -1,4 +1,5 @@
 import { aiPlannerEnabled, proposeWithAI, type AIProposal } from "./aiPlanner";
+import { parseBriefDuration } from "./briefDuration";
 import { applyBriefDependencies } from "./dependencyInference";
 import { computeSchedule } from "./engine";
 import { scheduleWorkspace } from "./schedule";
@@ -326,9 +327,11 @@ function buildPlan(input: PlanInput, kind: ProjectKind, proposal: AIProposal | n
   applyBriefDependencies(tpl, input.brief);
 
   // Scale durations toward the requested duration in working days.
+  // A month duration in the brief uses 1 month = 4 weeks (Standard Mon-Fri calendar).
   const daysPerWeek = Math.max(1, cal.workingDays.length);
+  const targetWeeks = input.durationWeeks && input.durationWeeks > 0 ? input.durationWeeks : parseBriefDuration(input.brief)?.weeks;
   let scale = 1;
-  if (input.durationWeeks && input.durationWeeks > 0) {
+  if (targetWeeks && targetWeeks > 0) {
     const raw = tpl.map((t, i) => ({
       id: `t${i}`,
       duration: t.days,
@@ -337,7 +340,7 @@ function buildPlan(input: PlanInput, kind: ProjectKind, proposal: AIProposal | n
     }));
     const probe = computeSchedule({ tasks: raw, calendar: cal, projectStart: startDate });
     const length = probe.order.length ? Math.max(1, workingDayCount(startDate, probe.projectFinish, cal)) : 1;
-    const target = input.durationWeeks * daysPerWeek;
+    const target = targetWeeks * daysPerWeek;
     scale = Math.max(0.4, Math.min(4, target / length));
   }
 
@@ -497,7 +500,8 @@ export async function generatePlanAsync(input: PlanInput): Promise<Workspace> {
   const kind = detectKind(input.brief);
   let proposal: AIProposal | null = null;
   if (aiPlannerEnabled()) {
-    proposal = await proposeWithAI(input.brief, { durationWeeks: input.durationWeeks, methodology: input.methodology, team: input.team });
+    const durationWeeks = input.durationWeeks && input.durationWeeks > 0 ? input.durationWeeks : parseBriefDuration(input.brief)?.weeks;
+    proposal = await proposeWithAI(input.brief, { durationWeeks, methodology: input.methodology, team: input.team });
   }
   return buildPlan(input, kind, proposal);
 }

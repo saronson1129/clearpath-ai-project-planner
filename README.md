@@ -275,7 +275,7 @@ src/
     planner.ts                   brief + answers -> tasks/deps (rules) ; dates from engine
     aiPlanner.ts                 optional AI proposal adapter (off by default)
     translate.ts                 free deterministic translation layer
-    lexicons/                    en, es, fr, de, pt, it phrase dictionaries
+    lexicon/                     en, es, fr, de, pt, it phrase dictionaries
     export.ts                    standard JSON model, xlsx, csv, docx, pdf, import
     msProject.ts                 MS Project standard model, hierarchical WBS/summary tasks, MSPDI XML
     report.ts                    weekly status report (localized)

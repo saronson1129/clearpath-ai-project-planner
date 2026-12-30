@@ -302,6 +302,10 @@ export const en: Record<string, string> = {
   "ui.intakeSub": "The planner uses your answers to build the plan. The scheduling engine calculates all dates.",
   "ui.brief": "Project brief",
   "ui.duration": "Target duration (weeks)",
+  "ui.durationHint": "In weeks. 1 month = 4 weeks = 20 working days.",
+  "ui.briefDurationHelp": "You can write a duration in the brief, like 6 months or one year. 1 month = 4 weeks.",
+  "ui.briefDurationAuto": "Your brief gives a duration of {months} month(s). The plan will use {weeks} weeks.",
+  "ui.briefDurationKept": "Your brief mentions {months} month(s) ({weeks} weeks). The weeks field value ({fieldWeeks}) will be used."
   "ui.methodology": "Methodology",
   "ui.methodology.waterfall": "Waterfall",
   "ui.methodology.agile": "Agile",

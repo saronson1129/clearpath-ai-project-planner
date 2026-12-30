@@ -300,6 +300,10 @@ export const it: Record<string, string> = {
   "ui.intakeSub": "Il planner usa le tue risposte per creare il piano. Il motore di pianificazione calcola tutte le date.",
   "ui.brief": "Brief del progetto",
   "ui.duration": "Durata prevista (settimane)",
+  "ui.durationHint": "In settimane. 1 mese = 4 settimane = 20 giorni lavorativi.",
+  "ui.briefDurationHelp": "Puoi indicare una durata nel riepilogo, ad esempio 6 mesi o un anno. 1 mese = 4 settimane.",
+  "ui.briefDurationAuto": "Il riepilogo indica una durata di {months} mese/i. Il piano userà {weeks} settimane.",
+  "ui.briefDurationKept": "Il riepilogo menziona {months} mese/i ({weeks} settimane). Verrà usato il valore del campo settimane ({fieldWeeks})."
   "ui.methodology": "Metodologia",
   "ui.methodology.waterfall": "Cascata (Waterfall)",
   "ui.methodology.agile": "Agile",

@@ -300,6 +300,10 @@ export const de: Record<string, string> = {
   "ui.intakeSub": "Der Planer nutzt Ihre Antworten, um den Plan zu erstellen. Die Terminberechnung erfolgt durch die Scheduling-Engine.",
   "ui.brief": "Projektbeschreibung",
   "ui.duration": "Zieldauer (Wochen)",
+  "ui.durationHint": "In Wochen. 1 Monat = 4 Wochen = 20 Arbeitstage.",
+  "ui.briefDurationHelp": "Sie können eine Dauer in der Projektbeschreibung angeben, z. B. 6 Monate oder ein Jahr. 1 Monat = 4 Wochen.",
+  "ui.briefDurationAuto": "Ihre Projektbeschreibung nennt eine Dauer von {months} Monat(en). Der Plan nutzt {weeks} Wochen.",
+  "ui.briefDurationKept": "Ihre Projektbeschreibung nennt {months} Monat(e) ({weeks} Wochen). Der Wert im Feld Wochen ({fieldWeeks}) wird verwendet."
   "ui.methodology": "Methodik",
   "ui.methodology.waterfall": "Wasserfall",
   "ui.methodology.agile": "Agil",
