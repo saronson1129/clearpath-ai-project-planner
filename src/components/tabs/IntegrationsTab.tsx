@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useI18n } from "@/components/I18nProvider";
 import { badgeCls } from "@/components/ui";
 import type { ToolConnection, ToolProvider } from "@/lib/types";
@@ -27,7 +27,14 @@ type TrelloStatus = {
   storageError?: string | null;
 };
 
-type TrelloNotice = { kind: "ok" | "error"; text: string; url?: string };
+type MondayStatus = {
+  configured: boolean;
+  connected: boolean;
+  userName?: string | null;
+  storageError?: string | null;
+};
+
+type Notice = { kind: "ok" | "error"; text: string; url?: string };
 
 export function IntegrationsTab({ ws, applyLocal }: TabProps) {
   const { t } = useI18n();
@@ -37,7 +44,12 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
 
   const [trello, setTrello] = useState<TrelloStatus | null>(null);
   const [trelloLoading, setTrelloLoading] = useState(true);
-  const [trelloNotice, setTrelloNotice] = useState<TrelloNotice | null>(null);
+  const [trelloNotice, setTrelloNotice] = useState<Notice | null>(null);
+
+  const [monday, setMonday] = useState<MondayStatus | null>(null);
+  const [mondayLoading, setMondayLoading] = useState(true);
+  const [mondayNotice, setMondayNotice] = useState<Notice | null>(null);
+  const [mondayToken, setMondayToken] = useState("");
 
   const loadTrello = useCallback(async () => {
     try {
@@ -52,9 +64,23 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
     }
   }, []);
 
+  const loadMonday = useCallback(async () => {
+    try {
+      const res = await fetch("/api/integrations/monday/status", { cache: "no-store" });
+      if (!res.ok) throw new Error("status");
+      const data = (await res.json()) as MondayStatus;
+      setMonday(data);
+    } catch {
+      setMonday({ configured: true, connected: false, userName: null });
+    } finally {
+      setMondayLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadTrello();
-  }, [loadTrello]);
+    loadMonday();
+  }, [loadTrello, loadMonday]);
 
   function valuesFor(conn: ToolConnection) {
     return names[conn.id] || { workspaceName: conn.workspaceName || "", externalId: conn.externalId || "" };
@@ -139,17 +165,105 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
     }
   }
 
+  async function connectMonday(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = mondayToken.trim();
+    if (!token) {
+      setMondayNotice({ kind: "error", text: t("int.mondayMissingToken") });
+      return;
+    }
+    setBusy("monday-connect");
+    setMondayNotice(null);
+    try {
+      const res = await fetch("/api/integrations/monday/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMondayNotice({
+          kind: "error",
+          text: data.code === "invalid_token" ? t("int.mondayInvalidToken") : t("int.mondayConnectError"),
+        });
+        return;
+      }
+      const name = typeof data.name === "string" ? data.name : "";
+      setMonday({ configured: true, connected: true, userName: name || null });
+      setMondayToken("");
+      setMondayNotice({
+        kind: "ok",
+        text: name ? t("int.mondayConnectedAs").replace("{name}", name) : t("int.connected"),
+      });
+    } catch {
+      setMondayNotice({ kind: "error", text: t("int.mondayConnectError") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function disconnectMonday() {
+    setBusy("monday-disconnect");
+    setMondayNotice(null);
+    try {
+      const res = await fetch("/api/integrations/monday/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId: ws.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed");
+      if (data.connection) applyLocal("connections", data.connection);
+      setMonday((prev) => (prev ? { ...prev, connected: false, userName: null } : prev));
+      setMondayNotice({ kind: "ok", text: t("int.mondayDisconnected") });
+    } catch {
+      setMondayNotice({ kind: "error", text: t("int.mondayConnectError") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function exportMonday() {
+    setBusy("monday-export");
+    setMondayNotice(null);
+    try {
+      const res = await fetch(`/api/workspaces/${ws.id}/integrations/monday/export`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.code === "not_connected") {
+          setMonday((prev) => (prev ? { ...prev, connected: false, userName: null } : prev));
+          setMondayNotice({ kind: "error", text: t("int.mondayExportNotConnected") });
+        } else if (data.code === "invalid_token") {
+          setMondayNotice({ kind: "error", text: t("int.mondayInvalidToken") });
+        } else {
+          setMondayNotice({ kind: "error", text: t("int.mondayExportError") });
+        }
+        return;
+      }
+      if (data.connection) applyLocal("connections", data.connection);
+      setMondayNotice({ kind: "ok", text: t("int.mondayExportSuccess"), url: data.boardUrl });
+    } catch {
+      setMondayNotice({ kind: "error", text: t("int.mondayExportError") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const trelloMeta = META.trello;
   const trelloConn = ws.connections.find((c) => c.provider === "trello");
   const savedBoardUrl = trelloConn?.note && /^https?:\/\//.test(trelloConn.note) ? trelloConn.note : null;
-  const placeholderConns = ws.connections.filter((c) => c.provider !== "trello");
+  const mondayMeta = META.monday;
+  const mondayConn = ws.connections.find((c) => c.provider === "monday");
+  const savedMondayUrl = mondayConn?.note && /^https?:\/\//.test(mondayConn.note) ? mondayConn.note : null;
+  const placeholderConns = ws.connections.filter((c) => c.provider !== "trello" && c.provider !== "monday");
   const trelloBusy = busy !== null;
+  const mondayBusy = busy !== null;
 
   return (
     <div className="space-y-4">
       <div>
         <h2 className="text-lg font-bold">{t("int.title")}</h2>
-        <p className="mt-1 max-w-3xl text-sm text-slate-600">{t("int.trelloSubtitle")}</p>
+        <p className="mt-1 max-w-3xl text-sm text-slate-600">{t("int.integrationsSubtitle")}</p>
       </div>
       {message ? <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p> : null}
 
@@ -228,7 +342,87 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
           ) : null}
         </div>
 
-        {/* Asana, Jira and Monday: placeholders for now */}
+        {/* Monday: live connector */}
+        <div className="card space-y-3">
+          <div className="flex items-center gap-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-black ${mondayMeta.color}`}>{mondayMeta.initial}</span>
+            <div>
+              <div className="font-semibold">{mondayMeta.name}</div>
+              <span className={`badge ${monday?.connected ? badgeCls.closed : "bg-slate-100 text-slate-600"}`}>
+                {t(monday?.connected ? "int.connected" : "int.notConnected")}
+              </span>
+            </div>
+          </div>
+
+          {mondayLoading ? (
+            <p className="text-sm text-slate-500">{t("common.loading")}</p>
+          ) : !monday || !monday.connected ? (
+            <>
+              <p className="text-xs text-slate-500">{t("int.mondayConnectHint")}</p>
+              <form onSubmit={connectMonday} className="space-y-2">
+                <div>
+                  <label className="label" htmlFor="monday-api-token">
+                    {t("int.mondayTokenLabel")}
+                  </label>
+                  <input
+                    id="monday-api-token"
+                    type="password"
+                    autoComplete="off"
+                    className="input !py-1.5 text-sm"
+                    placeholder={t("int.mondayTokenPlaceholder")}
+                    value={mondayToken}
+                    disabled={mondayBusy}
+                    onChange={(e) => setMondayToken(e.target.value)}
+                  />
+                </div>
+                <button type="submit" disabled={mondayBusy} className="btn-primary !py-1.5 text-xs">
+                  {t("int.mondayConnect")}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">
+                {monday.userName
+                  ? t("int.mondayConnectedAs").replace("{name}", monday.userName)
+                  : t("int.connected")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={mondayBusy} onClick={exportMonday} className="btn-primary !py-1.5 text-xs">
+                  {t("int.mondayExport")}
+                </button>
+                <button type="button" disabled={mondayBusy} onClick={disconnectMonday} className="btn-danger !py-1.5 text-xs">
+                  {t("int.mondayDisconnect")}
+                </button>
+              </div>
+            </>
+          )}
+
+          {mondayNotice ? (
+            <p className={`rounded-lg p-2 text-xs ${mondayNotice.kind === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
+              {mondayNotice.text}
+              {mondayNotice.url ? (
+                <>
+                  {" "}
+                  <a href={mondayNotice.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                    {t("int.mondayOpenBoard")}
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+
+          {savedMondayUrl && monday?.connected && (!mondayNotice || !mondayNotice.url) ? (
+            <p className="text-xs text-slate-600">
+              {t("int.lastSync")}: {mondayConn?.lastSync ? new Date(mondayConn.lastSync).toLocaleString() : ""} ·{" "}
+              <a href={savedMondayUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">
+                {t("int.mondayOpenBoard")}
+              </a>
+            </p>
+          ) : null}
+        </div>
+
+        {/* Asana and Jira: placeholders for now */}
         {placeholderConns.map((conn) => {
           const meta = META[conn.provider];
           const v = valuesFor(conn);
