@@ -46,6 +46,8 @@ export function itemToRow(collection: Collection, item: Row, wsId: string, userI
         constraint_start: item.constraintStart || null,
         notes: item.notes || null,
         deliverable: item.deliverable || null,
+        priority: item.priority || null,
+        subtasks: Array.isArray(item.subtasks) ? item.subtasks : [],
       };
     }
     case "milestones":
@@ -88,6 +90,8 @@ export function rowToItem(collection: Collection, r: Row): Row {
         constraintStart: r.constraint_start || undefined,
         notes: r.notes || undefined,
         deliverable: r.deliverable || undefined,
+        priority: r.priority === "low" || r.priority === "medium" || r.priority === "high" ? r.priority : undefined,
+        subtasks: Array.isArray(r.subtasks) ? r.subtasks.map((s) => String(s)) : undefined,
       };
     }
     case "milestones":
