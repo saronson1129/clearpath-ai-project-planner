@@ -1,9 +1,7 @@
-planner_has_months=3
 en_has_hint=1
 readme_fixed=1
-tsc_exit=2
-not ok 2 - /home/runner/work/clearpath-ai-project-planner/clearpath-ai-project-planner/src/lib/msProject.test.ts
-# tests 22
-# pass 21
-# fail 1
-test_exit=1
+tsc_exit=0
+# tests 26
+# pass 26
+# fail 0
+test_exit=0

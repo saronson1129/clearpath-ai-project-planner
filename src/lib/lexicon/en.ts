@@ -305,7 +305,7 @@ export const en: Record<string, string> = {
   "ui.durationHint": "In weeks. 1 month = 4 weeks = 20 working days.",
   "ui.briefDurationHelp": "You can write a duration in the brief, like 6 months or one year. 1 month = 4 weeks.",
   "ui.briefDurationAuto": "Your brief gives a duration of {months} month(s). The plan will use {weeks} weeks.",
-  "ui.briefDurationKept": "Your brief mentions {months} month(s) ({weeks} weeks). The weeks field value ({fieldWeeks}) will be used."
+  "ui.briefDurationKept": "Your brief mentions {months} month(s) ({weeks} weeks). The weeks field value ({fieldWeeks}) will be used.",
   "ui.methodology": "Methodology",
   "ui.methodology.waterfall": "Waterfall",
   "ui.methodology.agile": "Agile",

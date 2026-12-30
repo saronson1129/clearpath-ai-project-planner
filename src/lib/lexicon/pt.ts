@@ -303,7 +303,7 @@ export const pt: Record<string, string> = {
   "ui.durationHint": "Em semanas. 1 mês = 4 semanas = 20 dias úteis.",
   "ui.briefDurationHelp": "Você pode escrever uma duração no resumo, como 6 meses ou um ano. 1 mês = 4 semanas.",
   "ui.briefDurationAuto": "Seu resumo indica uma duração de {months} mês(es). O plano usará {weeks} semanas.",
-  "ui.briefDurationKept": "Seu resumo menciona {months} mês(es) ({weeks} semanas). O valor do campo de semanas ({fieldWeeks}) será usado."
+  "ui.briefDurationKept": "Seu resumo menciona {months} mês(es) ({weeks} semanas). O valor do campo de semanas ({fieldWeeks}) será usado.",
   "ui.methodology": "Metodologia",
   "ui.methodology.waterfall": "Cascata (Waterfall)",
   "ui.methodology.agile": "Ágil",

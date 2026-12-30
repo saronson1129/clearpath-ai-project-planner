@@ -303,7 +303,7 @@ export const fr: Record<string, string> = {
   "ui.durationHint": "En semaines. 1 mois = 4 semaines = 20 jours ouvrés.",
   "ui.briefDurationHelp": "Vous pouvez indiquer une durée dans le descriptif, par exemple 6 mois ou un an. 1 mois = 4 semaines.",
   "ui.briefDurationAuto": "Votre descriptif indique une durée de {months} mois. Le plan utilisera {weeks} semaines.",
-  "ui.briefDurationKept": "Votre descriptif mentionne {months} mois ({weeks} semaines). La valeur du champ semaines ({fieldWeeks}) sera utilisée."
+  "ui.briefDurationKept": "Votre descriptif mentionne {months} mois ({weeks} semaines). La valeur du champ semaines ({fieldWeeks}) sera utilisée.",
   "ui.methodology": "Méthodologie",
   "ui.methodology.waterfall": "Cycle en V / cascade",
   "ui.methodology.agile": "Agile",

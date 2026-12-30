@@ -303,7 +303,7 @@ export const it: Record<string, string> = {
   "ui.durationHint": "In settimane. 1 mese = 4 settimane = 20 giorni lavorativi.",
   "ui.briefDurationHelp": "Puoi indicare una durata nel riepilogo, ad esempio 6 mesi o un anno. 1 mese = 4 settimane.",
   "ui.briefDurationAuto": "Il riepilogo indica una durata di {months} mese/i. Il piano userà {weeks} settimane.",
-  "ui.briefDurationKept": "Il riepilogo menziona {months} mese/i ({weeks} settimane). Verrà usato il valore del campo settimane ({fieldWeeks})."
+  "ui.briefDurationKept": "Il riepilogo menziona {months} mese/i ({weeks} settimane). Verrà usato il valore del campo settimane ({fieldWeeks}).",
   "ui.methodology": "Metodologia",
   "ui.methodology.waterfall": "Cascata (Waterfall)",
   "ui.methodology.agile": "Agile",

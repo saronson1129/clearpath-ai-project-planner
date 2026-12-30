@@ -299,7 +299,7 @@ export const es: Record<string, string> = {
   "ui.durationHint": "En semanas. 1 mes = 4 semanas = 20 días laborables.",
   "ui.briefDurationHelp": "Puedes escribir una duración en el resumen, como 6 meses o un año. 1 mes = 4 semanas.",
   "ui.briefDurationAuto": "Tu resumen indica una duración de {months} mes(es). El plan usará {weeks} semanas.",
-  "ui.briefDurationKept": "Tu resumen menciona {months} mes(es) ({weeks} semanas). Se usará el valor del campo de semanas ({fieldWeeks})."
+  "ui.briefDurationKept": "Tu resumen menciona {months} mes(es) ({weeks} semanas). Se usará el valor del campo de semanas ({fieldWeeks}).",
   "ui.methodology": "Metodología",
   "ui.methodology.waterfall": "Cascada",
   "ui.methodology.agile": "Ágil",
