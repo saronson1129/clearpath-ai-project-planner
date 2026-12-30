@@ -156,8 +156,9 @@ If the token is rejected, ClearPath shows a clear error and does not save it.
    - notes with owner, duration, start, finish, deliverable, priority and notes, plus a subtask checklist
      (`- [ ] ...`) when the task has subtasks;
    - a due date (`due_on`) set to the finish date (YYYY-MM-DD) when the task has one;
-   - a section membership so the task goes in its section group;
-   - No assignee is set, because ClearPath does not have the Asana user ids of the plan owners.
+   - the project in the `projects` array.
+   Then ClearPath puts each task in its section with `POST /sections/<section gid>/addTask`.
+   No assignee is set, because ClearPath does not have the Asana user ids of the plan owners.
 6. Section names, priority labels and task notes follow the project output language
    (English, Spanish, French, German, Portuguese or Italian).
 7. The page shows "The Asana project is ready." with an **Open project in Asana** link
@@ -181,7 +182,7 @@ If the token is rejected, ClearPath shows a clear error and does not save it.
 - `src/lib/mondayTokens.ts`: saves, reads and deletes the per-user Monday token (Supabase service role or local demo file).
 - `src/lib/asanaMapping.ts`: pure plan-to-project mapping (sections, tasks, notes, due dates).
 - `src/lib/asanaApi.ts`: Asana REST API calls (server only).
-- `src/lib/asanaExport.ts`: creates the project, sections and tasks on Asana.
+- `src/lib/asanaExport.ts`: creates the project, sections and tasks on Asana, and adds each task to its section.
 - `src/lib/asanaTokens.ts`: saves, reads and deletes the per-user Asana token (Supabase service role or local demo file).
 - `src/app/api/integrations/trello/*`: status, connect, disconnect routes and the callback page.
 - `src/app/api/integrations/monday/*`: status, connect and disconnect routes.
