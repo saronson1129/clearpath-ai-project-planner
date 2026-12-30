@@ -96,11 +96,11 @@ If the token is not valid, ClearPath shows a clear error and does not save it.
 
 1. In the **Integrations** tab, with Monday connected, click **Export to Monday**.
 2. ClearPath creates a new public Monday board named after the project, in the first workspace the user has
-   (or the default workspace when the user has none).
+   (or the default workspace when the user has none). Empty workspace ids and 0 are never sent.
 3. Columns on the new board:
    - **Description** (long text),
    - **Due date** (date),
-   - **Priority** (status with the labels Low, Medium, High, Critical),
+   - **Priority** (text: the priority word Low, Medium, High or Critical is written in the column),
    - **Owner** (text), only when at least one task has an owner.
 4. Groups:
    - one group per phase, in the order the phases first appear in the plan;
@@ -111,7 +111,7 @@ If the token is not valid, ClearPath shows a clear error and does not save it.
    - a description with owner, duration, start, finish, deliverable and notes, plus a subtask checklist
      (`- [ ] ...`) when the task has subtasks;
    - a due date set to the finish date (YYYY-MM-DD) when the task has one;
-   - a priority label when the task has a priority;
+   - a priority text value (Low, Medium, High or Critical) when the task has a priority;
    - an owner text value when the task has an owner.
 6. Column titles, group names, priority labels and item descriptions follow the project output language
    (English, Spanish, French, German, Portuguese or Italian).
@@ -119,6 +119,7 @@ If the token is not valid, ClearPath shows a clear error and does not save it.
    (`https://<account>.monday.com/boards/<id>`). The link is also saved on the workspace connection record and
    shown after a reload.
 8. Clear error messages appear when the user is not connected, the token is not valid, or the Monday API call fails.
+   The message names the failing step (workspace, board, column, group or item).
    The export creates a new board each time, so you can export again after edits.
 
 ## 7. Files involved
