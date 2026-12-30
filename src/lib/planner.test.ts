@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { detectKind, generatePlan, PROJECT_KINDS } from "./planner";
+import { parseBriefDuration } from "./briefDuration";
+import { parsePlanInput } from "./planInput";
 import { inferDependenciesFromBrief } from "./dependencyInference";
 import { workspaceSchedule } from "./schedule";
 import type { Workspace } from "./types";
@@ -12,6 +14,10 @@ const BASE = {
   currency: "USD",
   ownerId: "user_test",
 };
+
+function planFinish(ws: Workspace): string {
+  return ws.tasks[ws.tasks.length - 1].finish;
+}
 
 const BRIEFS: Record<string, string> = {
   software: "Build a customer portal software application",
@@ -172,4 +178,75 @@ test("brief links that would create a loop are ignored and the plan stays valid"
   const support = taskByName(ws, "Post-launch support and training");
   assert.ok(support.dependencies.some((d) => d.taskId === launch.id));
   assert.ok(!launch.dependencies.some((d) => d.taskId === support.id));
+});
+
+test("month and year durations in briefs convert to working weeks (1 month = 4 weeks = 20 working days)", () => {
+  const cases: [string, number, number][] = [
+    ["Implement the platform in 6 months.", 6, 24],
+    ["Build the portal over six months.", 6, 24],
+    ["Launch the website in six months.", 6, 24],
+    ["Deliver the rollout over 3 months.", 3, 12],
+    ["Run a 6-month programme.", 6, 24],
+    ["Complete the work in half a year.", 6, 24],
+    ["Finish within one year.", 12, 48],
+    ["Plan the migration for 12 months.", 12, 48],
+    ["A 1.5 years programme.", 18, 72],
+    ["A twenty-four month roadmap.", 24, 96],
+    ["A three-year strategy.", 36, 104],
+  ];
+  for (const [brief, months, weeks] of cases) {
+    const d = parseBriefDuration(brief);
+    assert.ok(d, `should read a duration from: ${brief}`);
+    assert.equal(d!.months, months, brief);
+    assert.equal(d!.weeks, weeks, brief);
+  }
+  assert.equal(parseBriefDuration("Launch the site in 8 weeks."), undefined);
+  assert.equal(parseBriefDuration("Send a monthly status report."), undefined);
+  assert.equal(parseBriefDuration("Build a new company website."), undefined);
+});
+
+test("the planner uses a month duration from the brief when the weeks field is not set", () => {
+  const withMonths = generatePlan({ ...BASE, brief: "Build a software application for our startup in six months." });
+  const explicit = generatePlan({ ...BASE, brief: "Build a software application for our startup in six months.", durationWeeks: 24 });
+  const base = generatePlan({ ...BASE, brief: "Build a software application for our startup." });
+  assert.equal(planFinish(withMonths), planFinish(explicit), "six months equals 24 weeks");
+  assert.ok(planFinish(withMonths) > planFinish(base), "month duration moves the finish date later than the default template");
+
+  const oneYear = generatePlan({ ...BASE, brief: "Build a software application for our startup in one year." });
+  assert.ok(planFinish(oneYear) > planFinish(withMonths), "one year plans for longer than six months");
+});
+
+test("every project template uses a month duration from the brief", () => {
+  for (const kind of PROJECT_KINDS) {
+    const baseBrief = `${BRIEFS[kind]}.`;
+    const monthBrief = `${BRIEFS[kind]} in 6 months.`;
+    assert.equal(detectKind(monthBrief), kind, `brief with months should detect ${kind}`);
+    const base = generatePlan({ ...BASE, brief: baseBrief });
+    const fromBrief = generatePlan({ ...BASE, brief: monthBrief });
+    const explicit = generatePlan({ ...BASE, brief: monthBrief, durationWeeks: 24 });
+    assert.equal(planFinish(fromBrief), planFinish(explicit), `${kind}: six months equals 24 weeks`);
+    assert.ok(planFinish(fromBrief) > planFinish(base), `${kind}: month duration extends the plan`);
+  }
+});
+
+test("the weeks field keeps an explicit value, but a default value uses the brief months", () => {
+  const body = (weeks: number, brief: string, durationWeeksIsDefault?: boolean) => ({
+    name: "Test project",
+    client: "Client",
+    brief,
+    startDate: "2026-01-05",
+    currency: "USD",
+    durationWeeks: weeks,
+    ...(durationWeeksIsDefault === undefined ? {} : { durationWeeksIsDefault }),
+  });
+  const auto = parsePlanInput(body(8, "Build a portal in 6 months.", true), "user_test");
+  assert.equal(auto.input?.durationWeeks, 24);
+  const legacyDefault = parsePlanInput(body(8, "Build a portal in 6 months."), "user_test");
+  assert.equal(legacyDefault.input?.durationWeeks, 24);
+  const explicit = parsePlanInput(body(12, "Build a portal in 6 months.", false), "user_test");
+  assert.equal(explicit.input?.durationWeeks, 12, "explicit weeks field value wins");
+  const typedDefault = parsePlanInput(body(8, "Build a portal in 6 months.", false), "user_test");
+  assert.equal(typedDefault.input?.durationWeeks, 8, "8 typed by the user is an explicit choice");
+  const noMonths = parsePlanInput(body(8, "Build a portal.", true), "user_test");
+  assert.equal(noMonths.input?.durationWeeks, 8);
 });
