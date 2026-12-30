@@ -66,7 +66,7 @@ export default function PricingPage() {
         return;
       }
       if (data.configured === false) {
-        setNotice({ kind: "warn", text: t("pri.stripeNote") });
+        setNotice({ kind: "warn", text: t("pri.stripeNoteLive") });
       } else {
         setNotice({ kind: "error", text: data.error || t("common.error") });
       }
@@ -88,7 +88,7 @@ export default function PricingPage() {
         return;
       }
       if (data.configured === false) {
-        setNotice({ kind: "warn", text: t("pri.stripeNote") });
+        setNotice({ kind: "warn", text: t("pri.stripeNoteLive") });
       } else {
         setNotice({ kind: "error", text: data.error || t("pri.portalError") });
       }
@@ -183,7 +183,7 @@ export default function PricingPage() {
               </button>
             ) : null}
             {status && !status.stripeConfigured ? (
-              <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{t("pri.stripeNote")}</p>
+              <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">{t("pri.stripeNoteLive")}</p>
             ) : status?.stripeMode === "test" ? (
               <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">{t("pri.testMode")}</p>
             ) : status?.stripeConfigured ? (
