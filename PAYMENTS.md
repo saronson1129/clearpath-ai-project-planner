@@ -15,11 +15,13 @@ Add each one to **Production** (and Preview if you want to test there), then **R
 
 | Name | Value | Where it comes from |
 | --- | --- | --- |
-| `STRIPE_SECRET_KEY` | Secret key, starts with `sk_live_...` | Stripe dashboard (live mode) -> Developers -> API keys -> Secret key |
+| `STRIPE_SECRET_KEY` | Secret key, starts with `sk_live_...` or `rk_live_...` (restricted key) | Stripe dashboard (live mode) -> Developers -> API keys -> Secret key (or create a restricted key) |
 | `STRIPE_PRICE_ID` | Price ID, starts with `price_...` | Stripe dashboard (live mode) -> Product catalog -> the $49/month price you create in step 2 |
 | `STRIPE_WEBHOOK_SECRET` | Signing secret, starts with `whsec_...` | Stripe dashboard (live mode) -> Developers -> Webhooks -> your endpoint -> Signing secret |
 | `NEXT_PUBLIC_APP_URL` | `https://clearpath-ai-project-planner.vercel.app` | Your live site address. Used for Checkout success, cancel and portal return URLs |
 | `SUPABASE_SERVICE_ROLE_KEY` | Secret key | Supabase dashboard -> Project Settings -> API -> `service_role` key. It lets the webhook update profiles |
+
+A live secret key starts with `sk_live_` or `rk_live_` (restricted key). The app treats both as live mode. A key that starts with `sk_test_` or `rk_test_` is test mode.
 
 `STRIPE_PRICE_ID` is optional. If it is empty, Checkout builds the price from the
 built-in values: $49 USD, monthly. It is better to set it so Stripe reports match one price.

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --import tsx --test src/lib/engine.test.ts src/lib/planner.test.ts src/lib/msProject.test.ts"
+    "test": "node --import tsx --test src/lib/engine.test.ts src/lib/planner.test.ts src/lib/msProject.test.ts src/lib/env.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

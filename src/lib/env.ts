@@ -10,9 +10,10 @@ export function stripeConfigured(): boolean {
   return Boolean(process.env.STRIPE_SECRET_KEY);
 }
 
-/** "live" when the secret key starts with sk_live_, otherwise "test". */
+/** "live" when the secret key starts with sk_live_ or rk_live_ (restricted key), otherwise "test". */
 export function stripeMode(): "live" | "test" {
-  return (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_live_") ? "live" : "test";
+  const key = process.env.STRIPE_SECRET_KEY || "";
+  return key.startsWith("sk_live_") || key.startsWith("rk_live_") ? "live" : "test";
 }
 
 /** True when the app runs on a hosting platform (for example Vercel), where the local file store does not work. */
