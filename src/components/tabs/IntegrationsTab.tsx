@@ -34,6 +34,13 @@ type MondayStatus = {
   storageError?: string | null;
 };
 
+type AsanaStatus = {
+  configured: boolean;
+  connected: boolean;
+  userName?: string | null;
+  storageError?: string | null;
+};
+
 type Notice = { kind: "ok" | "error"; text: string; url?: string };
 
 export function IntegrationsTab({ ws, applyLocal }: TabProps) {
@@ -50,6 +57,11 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
   const [mondayLoading, setMondayLoading] = useState(true);
   const [mondayNotice, setMondayNotice] = useState<Notice | null>(null);
   const [mondayToken, setMondayToken] = useState("");
+
+  const [asana, setAsana] = useState<AsanaStatus | null>(null);
+  const [asanaLoading, setAsanaLoading] = useState(true);
+  const [asanaNotice, setAsanaNotice] = useState<Notice | null>(null);
+  const [asanaToken, setAsanaToken] = useState("");
 
   const loadTrello = useCallback(async () => {
     try {
@@ -77,10 +89,24 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
     }
   }, []);
 
+  const loadAsana = useCallback(async () => {
+    try {
+      const res = await fetch("/api/integrations/asana/status", { cache: "no-store" });
+      if (!res.ok) throw new Error("status");
+      const data = (await res.json()) as AsanaStatus;
+      setAsana(data);
+    } catch {
+      setAsana({ configured: true, connected: false, userName: null });
+    } finally {
+      setAsanaLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     loadTrello();
     loadMonday();
-  }, [loadTrello, loadMonday]);
+    loadAsana();
+  }, [loadTrello, loadMonday, loadAsana]);
 
   function valuesFor(conn: ToolConnection) {
     return names[conn.id] || { workspaceName: conn.workspaceName || "", externalId: conn.externalId || "" };
@@ -250,15 +276,106 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
     }
   }
 
+  async function connectAsana(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = asanaToken.trim();
+    if (!token) {
+      setAsanaNotice({ kind: "error", text: t("int.asanaMissingToken") });
+      return;
+    }
+    setBusy("asana-connect");
+    setAsanaNotice(null);
+    try {
+      const res = await fetch("/api/integrations/asana/connect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAsanaNotice({
+          kind: "error",
+          text: data.code === "invalid_token" ? t("int.asanaInvalidToken") : t("int.asanaConnectError"),
+        });
+        return;
+      }
+      const name = typeof data.name === "string" ? data.name : "";
+      setAsana({ configured: true, connected: true, userName: name || null });
+      setAsanaToken("");
+      setAsanaNotice({
+        kind: "ok",
+        text: name ? t("int.asanaConnectedAs").replace("{name}", name) : t("int.connected"),
+      });
+    } catch {
+      setAsanaNotice({ kind: "error", text: t("int.asanaConnectError") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function disconnectAsana() {
+    setBusy("asana-disconnect");
+    setAsanaNotice(null);
+    try {
+      const res = await fetch("/api/integrations/asana/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workspaceId: ws.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed");
+      if (data.connection) applyLocal("connections", data.connection);
+      setAsana((prev) => (prev ? { ...prev, connected: false, userName: null } : prev));
+      setAsanaNotice({ kind: "ok", text: t("int.asanaDisconnected") });
+    } catch {
+      setAsanaNotice({ kind: "error", text: t("int.asanaConnectError") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function exportAsana() {
+    setBusy("asana-export");
+    setAsanaNotice(null);
+    try {
+      const res = await fetch(`/api/workspaces/${ws.id}/integrations/asana/export`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.code === "not_connected") {
+          setAsana((prev) => (prev ? { ...prev, connected: false, userName: null } : prev));
+          setAsanaNotice({ kind: "error", text: t("int.asanaExportNotConnected") });
+        } else if (data.code === "invalid_token") {
+          setAsanaNotice({ kind: "error", text: t("int.asanaInvalidToken") });
+        } else {
+          const detail = typeof data.error === "string" && data.error ? ` ${data.error}` : "";
+          setAsanaNotice({ kind: "error", text: t("int.asanaExportError") + detail });
+        }
+        return;
+      }
+      if (data.connection) applyLocal("connections", data.connection);
+      setAsanaNotice({ kind: "ok", text: t("int.asanaExportSuccess"), url: data.projectUrl });
+    } catch {
+      setAsanaNotice({ kind: "error", text: t("int.asanaExportError") });
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const trelloMeta = META.trello;
   const trelloConn = ws.connections.find((c) => c.provider === "trello");
   const savedBoardUrl = trelloConn?.note && /^https?:\/\//.test(trelloConn.note) ? trelloConn.note : null;
   const mondayMeta = META.monday;
   const mondayConn = ws.connections.find((c) => c.provider === "monday");
   const savedMondayUrl = mondayConn?.note && /^https?:\/\//.test(mondayConn.note) ? mondayConn.note : null;
-  const placeholderConns = ws.connections.filter((c) => c.provider !== "trello" && c.provider !== "monday");
+  const asanaMeta = META.asana;
+  const asanaConn = ws.connections.find((c) => c.provider === "asana");
+  const savedAsanaUrl = asanaConn?.note && /^https?:\/\//.test(asanaConn.note) ? asanaConn.note : null;
+  const placeholderConns = ws.connections.filter(
+    (c) => c.provider !== "trello" && c.provider !== "monday" && c.provider !== "asana",
+  );
   const trelloBusy = busy !== null;
   const mondayBusy = busy !== null;
+  const asanaBusy = busy !== null;
 
   return (
     <div className="space-y-4">
@@ -423,7 +540,87 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
           ) : null}
         </div>
 
-        {/* Asana and Jira: placeholders for now */}
+        {/* Asana: live connector */}
+        <div className="card space-y-3">
+          <div className="flex items-center gap-3">
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-black ${asanaMeta.color}`}>{asanaMeta.initial}</span>
+            <div>
+              <div className="font-semibold">{asanaMeta.name}</div>
+              <span className={`badge ${asana?.connected ? badgeCls.closed : "bg-slate-100 text-slate-600"}`}>
+                {t(asana?.connected ? "int.connected" : "int.notConnected")}
+              </span>
+            </div>
+          </div>
+
+          {asanaLoading ? (
+            <p className="text-sm text-slate-500">{t("common.loading")}</p>
+          ) : !asana || !asana.connected ? (
+            <>
+              <p className="text-xs text-slate-500">{t("int.asanaConnectHint")}</p>
+              <form onSubmit={connectAsana} className="space-y-2">
+                <div>
+                  <label className="label" htmlFor="asana-access-token">
+                    {t("int.asanaTokenLabel")}
+                  </label>
+                  <input
+                    id="asana-access-token"
+                    type="password"
+                    autoComplete="off"
+                    className="input !py-1.5 text-sm"
+                    placeholder={t("int.asanaTokenPlaceholder")}
+                    value={asanaToken}
+                    disabled={asanaBusy}
+                    onChange={(e) => setAsanaToken(e.target.value)}
+                  />
+                </div>
+                <button type="submit" disabled={asanaBusy} className="btn-primary !py-1.5 text-xs">
+                  {t("int.asanaConnect")}
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <p className="rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">
+                {asana.userName
+                  ? t("int.asanaConnectedAs").replace("{name}", asana.userName)
+                  : t("int.connected")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={asanaBusy} onClick={exportAsana} className="btn-primary !py-1.5 text-xs">
+                  {t("int.asanaExport")}
+                </button>
+                <button type="button" disabled={asanaBusy} onClick={disconnectAsana} className="btn-danger !py-1.5 text-xs">
+                  {t("int.asanaDisconnect")}
+                </button>
+              </div>
+            </>
+          )}
+
+          {asanaNotice ? (
+            <p className={`rounded-lg p-2 text-xs ${asanaNotice.kind === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
+              {asanaNotice.text}
+              {asanaNotice.url ? (
+                <>
+                  {" "}
+                  <a href={asanaNotice.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                    {t("int.asanaOpenProject")}
+                  </a>
+                </>
+              ) : null}
+            </p>
+          ) : null}
+
+          {savedAsanaUrl && asana?.connected && (!asanaNotice || !asanaNotice.url) ? (
+            <p className="text-xs text-slate-600">
+              {t("int.lastSync")}: {asanaConn?.lastSync ? new Date(asanaConn.lastSync).toLocaleString() : ""} ·{" "}
+              <a href={savedAsanaUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700 underline">
+                {t("int.asanaOpenProject")}
+              </a>
+            </p>
+          ) : null}
+        </div>
+
+        {/* Jira: placeholder for now */}
         {placeholderConns.map((conn) => {
           const meta = META[conn.provider];
           const v = valuesFor(conn);
