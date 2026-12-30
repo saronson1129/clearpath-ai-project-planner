@@ -6,8 +6,8 @@ type Ctx = { params: Promise<{ id: string; connectionId: string }> };
 
 /**
  * POST /api/workspaces/:id/connections/:connectionId/sync
- * Placeholder for the PM tool integration Jira. Trello, Monday and Asana are live connectors
- * and use /api/integrations/<tool> and their export endpoints.
+ * Legacy route for the old placeholder tool connections. All four tools (Trello, Monday, Asana
+ * and Jira) are live connectors and use /api/integrations/<tool> and their export endpoints.
  * Body: { action: "connect" | "disconnect" | "export" | "import", workspaceName?, externalId? }
  */
 export async function POST(request: Request, { params }: Ctx) {
@@ -46,6 +46,14 @@ export async function POST(request: Request, { params }: Ctx) {
   if (conn.provider === "asana") {
     return NextResponse.json(
       { error: "Asana uses the live Asana connection. Connect Asana and use Export to Asana.", code: "use_asana_integration" },
+      { status: 400 },
+    );
+  }
+
+  // Jira is a live integration now. It connects and exports through /api/integrations/jira.
+  if (conn.provider === "jira") {
+    return NextResponse.json(
+      { error: "Jira uses the live Jira connection. Connect Jira and use Export to Jira.", code: "use_jira_integration" },
       { status: 400 },
     );
   }

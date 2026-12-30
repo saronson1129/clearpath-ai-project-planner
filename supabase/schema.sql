@@ -171,6 +171,22 @@ create table if not exists public.asana_tokens (
 );
 alter table public.asana_tokens enable row level security;
 
+-- ---------- Jira connections (one row per user, server-only) ----------
+-- Each user connects their own Jira Cloud site with site URL, email and API token.
+-- Read and written only by the server with the service role key.
+-- Row level security is on and there are no user policies, so browsers cannot read any row.
+create table if not exists public.jira_tokens (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  site_url text not null,
+  email text not null,
+  token text not null,
+  jira_account_id text,
+  jira_display_name text,
+  connected_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.jira_tokens enable row level security;
+
 -- ============================================================
 -- Row Level Security: each user sees and changes only their own rows
 -- ============================================================
