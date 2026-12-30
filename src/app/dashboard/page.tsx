@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
 import { ProgressBar, todayIso } from "@/components/ui";
+import { parseBriefDuration } from "@/lib/briefDuration";
 import { LANGUAGES, LANGUAGE_NAMES, METHODOLOGIES, type Language, type Methodology, type Workspace } from "@/lib/types";
 
 const CAL_PRESETS: { key: string; days: number[] }[] = [
@@ -40,6 +41,7 @@ export default function DashboardPage() {
     holidays: "",
     team: "",
   });
+  const [durationEdited, setDurationEdited] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +77,8 @@ export default function DashboardPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    const briefDuration = parseBriefDuration(form.brief);
+    const weeksToSend = !durationEdited && briefDuration ? briefDuration.weeks : form.durationWeeks;
     try {
       const cal = CAL_PRESETS.find((c) => c.key === form.calPreset) || CAL_PRESETS[0];
       const holidays = form.holidays
@@ -91,7 +95,8 @@ export default function DashboardPage() {
           brief: form.brief,
           startDate: form.startDate,
           currency: form.currency,
-          durationWeeks: form.durationWeeks,
+          durationWeeks: weeksToSend,
+          durationWeeksIsDefault: !durationEdited && !briefDuration,
           methodology: form.methodology,
           calendar: { workingDays: cal.days, holidays },
           team,
@@ -149,6 +154,9 @@ export default function DashboardPage() {
 
   const calDays = (CAL_PRESETS.find((c) => c.key === form.calPreset) || CAL_PRESETS[0]).days;
   const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const briefDuration = parseBriefDuration(form.brief);
+  const displayedWeeks = !durationEdited && briefDuration ? briefDuration.weeks : form.durationWeeks;
+  const briefDurationKept = Boolean(briefDuration && durationEdited && form.durationWeeks !== briefDuration.weeks);
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_440px]">
@@ -267,6 +275,7 @@ export default function DashboardPage() {
                   required
                   minLength={10}
                 />
+                <p className="mt-1 text-[11px] text-slate-500">{t("ui.briefDurationHelp")}</p>
               </div>
               {stepError ? <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{stepError}</p> : null}
               <button type="submit" className="btn-primary w-full">{t("ui.next")} →</button>
@@ -280,7 +289,19 @@ export default function DashboardPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label" htmlFor="ws-weeks">{t("ui.duration")}</label>
-                  <input id="ws-weeks" type="number" min={1} max={104} className="input" value={form.durationWeeks} onChange={(e) => setForm({ ...form, durationWeeks: Number(e.target.value) })} />
+                  <input
+                    id="ws-weeks"
+                    type="number"
+                    min={1}
+                    max={104}
+                    className="input"
+                    value={displayedWeeks}
+                    onChange={(e) => {
+                      setDurationEdited(true);
+                      setForm({ ...form, durationWeeks: Number(e.target.value) });
+                    }}
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">{t("ui.durationHint")}</p>
                 </div>
                 <div>
                   <label className="label" htmlFor="ws-start">{t("dash.startDate")}</label>
@@ -299,6 +320,14 @@ export default function DashboardPage() {
                   </select>
                 </div>
               </div>
+              {briefDuration ? (
+                <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">
+                  {(briefDurationKept ? t("ui.briefDurationKept") : t("ui.briefDurationAuto"))
+                    .replace("{months}", String(briefDuration.months))
+                    .replace("{weeks}", String(briefDuration.weeks))
+                    .replace("{fieldWeeks}", String(form.durationWeeks))}
+                </p>
+              ) : null}
               <div>
                 <label className="label" htmlFor="ws-cal">{t("ui.businessCalendar")} — {t("ui.calWorkWeek")}</label>
                 <select id="ws-cal" className="input" value={form.calPreset} onChange={(e) => setForm({ ...form, calPreset: e.target.value })}>
