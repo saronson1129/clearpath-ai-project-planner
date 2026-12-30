@@ -28,9 +28,11 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Typecheck
         run: |
+          set +e
           npx tsc --noEmit > /tmp/tsc.txt 2>&1
-          echo "tsc_exit=$?" >> /tmp/tsc.txt
-          true
+          code=$?
+          echo "tsc_exit=$code" >> /tmp/tsc.txt
+          exit 0
       - name: Write status
         run: |
           {
