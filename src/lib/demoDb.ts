@@ -1,0 +1,48 @@
+import fs from "fs";
+import path from "path";
+import { SetupRequiredError, setupRequired } from "./env";
+import type { Workspace } from "./types";
+
+export type DemoProfile = {
+  id: string;
+  email?: string;
+  plan: "trial" | "pro";
+  status: string;
+  trialEndsAt: string;
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+};
+
+export type DemoDB = {
+  workspaces: Workspace[];
+  profiles: Record<string, DemoProfile>;
+};
+
+const DATA_DIR = path.join(process.cwd(), ".data");
+const DB_FILE = path.join(DATA_DIR, "db.json");
+
+/** The local file store is for demo mode on your own computer. It is not used for hosted mode. */
+function assertLocalDemo() {
+  if (setupRequired()) throw new SetupRequiredError();
+}
+
+export function readDemoDb(): DemoDB {
+  assertLocalDemo();
+  try {
+    const raw = fs.readFileSync(DB_FILE, "utf8");
+    const parsed = JSON.parse(raw) as DemoDB;
+    return { workspaces: parsed.workspaces || [], profiles: parsed.profiles || {} };
+  } catch {
+    return { workspaces: [], profiles: {} };
+  }
+}
+
+export function writeDemoDb(db: DemoDB) {
+  assertLocalDemo();
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2), "utf8");
+  } catch {
+    throw new SetupRequiredError();
+  }
+}
