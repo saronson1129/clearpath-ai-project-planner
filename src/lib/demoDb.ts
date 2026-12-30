@@ -27,6 +27,13 @@ export type DemoMondayToken = {
   connectedAt: string;
 };
 
+export type DemoAsanaToken = {
+  token: string;
+  asanaUserGid?: string;
+  asanaUserName?: string;
+  connectedAt: string;
+};
+
 export type DemoDB = {
   workspaces: Workspace[];
   profiles: Record<string, DemoProfile>;
@@ -34,6 +41,8 @@ export type DemoDB = {
   trelloTokens?: Record<string, DemoTrelloToken>;
   /** Local demo only: per-user Monday API tokens. Hosted mode uses the Supabase table monday_tokens. */
   mondayTokens?: Record<string, DemoMondayToken>;
+  /** Local demo only: per-user Asana access tokens. Hosted mode uses the Supabase table asana_tokens. */
+  asanaTokens?: Record<string, DemoAsanaToken>;
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -54,9 +63,10 @@ export function readDemoDb(): DemoDB {
       profiles: parsed.profiles || {},
       trelloTokens: parsed.trelloTokens || {},
       mondayTokens: parsed.mondayTokens || {},
+      asanaTokens: parsed.asanaTokens || {},
     };
   } catch {
-    return { workspaces: [], profiles: {}, trelloTokens: {}, mondayTokens: {} };
+    return { workspaces: [], profiles: {}, trelloTokens: {}, mondayTokens: {}, asanaTokens: {} };
   }
 }
 
