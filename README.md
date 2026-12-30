@@ -109,7 +109,7 @@ The app still works. The **Plans and billing** page shows a clear note that Stri
 | --- | --- |
 | Landing page (`/`) | Short overview and a link to the dashboard |
 | Login (`/login`) | Email and password sign in / sign up with Supabase. In demo mode, a note and a direct link to the dashboard |
-| Dashboard (`/dashboard`) | List your workspaces. **New workspace** asks 2 short steps: (1) name, client, input language, output language, project brief; (2) target duration in weeks, start date, currency, methodology, business calendar (working days + holiday list), team/resources. Then **Generate plan**. Also **Import project JSON** |
+| Dashboard (`/dashboard`) | List your workspaces. **New workspace** asks 2 short steps: (1) name, client, input language, output language, project brief; (2) target duration in weeks (with a note that 1 month = 4 weeks), start date, currency, methodology, business calendar (working days + holiday list), team/resources. Then **Generate plan**. Also **Import project JSON** |
 | Workspace → **Executive dashboard** | Project health (on track / at risk / off track) with health signals, progress, projected finish vs baseline and finish variance, critical tasks, overdue tasks, next milestone, open CRAID items by type, high risks, open issues, money indicators (planned, actual, remaining, percent spent, by category) and communications count |
 | Workspace → **Plan and WBS** | Gantt chart with bars, dependency arrows, milestones, weekend/holiday shading and baseline bars. **What if this task slips?** control: pick a task and a number of days, rerun the engine, see the moved tasks and whether the project finish moves. Task table with WBS, phase, owner, engine start/finish, days, dependency type + lag, total float, critical flag, progress. Add/edit/delete tasks with all four dependency types and lead/lag. **Set baseline** button. Milestones |
 | Workspace → **CRAID log** | Constraints, risks, assumptions, issues and dependencies. Type filter, probability/impact, owner, status (click to change), due date. Add/edit/delete |
@@ -132,7 +132,7 @@ The app still works. The **Plans and billing** page shows a clear note that Stri
 ## 5. How the planner and the scheduling engine work
 
 ### Intake to plan
-The rule-based planner reads the brief and picks a template for the project type: software, website, HR system rollout, platform/data migration, office move, marketing campaign, event, consulting engagement, or a general template for any other project. It scales durations toward your target duration, assigns team members, and proposes tasks and dependency links.
+The rule-based planner reads the brief and picks a template for the project type: software, website, HR system rollout, platform/data migration, office move, marketing campaign, event, consulting engagement, or a general template for any other project. It scales durations toward your target duration, assigns team members, and proposes tasks and dependency links. It also reads a duration in months from the brief (for example "6 months", "six months", "6-month", "half a year", "one year", "12 months") and converts it to working weeks: 1 month = 4 weeks = 20 working days on the Standard Mon-Fri calendar. When the weeks field is left at its default, the plan uses the month duration. When the user typed a different number of weeks, that value wins and the wizard shows a hint about the months in the brief.
 
 **The planner never sets dates.** It only proposes tasks, durations and links. The scheduling engine computes every start date, finish date, float and the critical path.
 
@@ -154,7 +154,7 @@ The rule-based planner reads the brief and picks a template for the project type
 - Circular dependencies are reported as an error instead of a loop. Missing dependency targets are ignored with a warning.
 
 ### Unit tests (`src/lib/engine.test.ts`)
-Run `npm test`. The engine suite uses fixed small cases: FS chain over a weekend, FS chain with a lag, SS/FF/SF links, holidays, calendar-day tasks, a 4-day week, critical path and float on a diamond network, a 5-working-day slip on a critical task (and a slip inside float), baseline variance, circular dependencies, milestones. The planner suite checks generated dependencies and brief wording. The MS Project suite checks the standard model fields, hierarchy, predecessor types and lag, constraints, milestones, resources, assignments, XML element order and every export format. 22 tests.
+Run `npm test`. The engine suite uses fixed small cases: FS chain over a weekend, FS chain with a lag, SS/FF/SF links, holidays, calendar-day tasks, a 4-day week, critical path and float on a diamond network, a 5-working-day slip on a critical task (and a slip inside float), baseline variance, circular dependencies, milestones. The planner suite checks generated dependencies, brief wording, month durations in briefs and the weeks field default rule. The MS Project suite checks the standard model fields, hierarchy, predecessor types and lag, constraints, milestones, resources, assignments, XML element order and every export format. 26 tests.
 
 ### Optional AI planning (`OPENAI_API_KEY`, not required)
 The free rule-based planner is the default. If you later add `OPENAI_API_KEY` to `.env.local`, the app asks an OpenAI-compatible model to propose tasks, durations and dependency links, validates the result, and falls back to the rule-based planner on any error. The engine still computes all dates. Set `CLEARPATH_DISABLE_AI=1` to force rules. If you use a non-OpenAI provider, set `OPENAI_BASE_URL` and `OPENAI_MODEL`. This is optional and costs money only if you choose to use it.
@@ -275,7 +275,7 @@ src/
     planner.ts                   brief + answers -> tasks/deps (rules) ; dates from engine
     aiPlanner.ts                 optional AI proposal adapter (off by default)
     translate.ts                 free deterministic translation layer
-    lexicon/                     en, es, fr, de, pt, it phrase dictionaries
+    lexicons/                    en, es, fr, de, pt, it phrase dictionaries
     export.ts                    standard JSON model, xlsx, csv, docx, pdf, import
     msProject.ts                 MS Project standard model, hierarchical WBS/summary tasks, MSPDI XML
     report.ts                    weekly status report (localized)
