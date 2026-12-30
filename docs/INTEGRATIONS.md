@@ -1,7 +1,7 @@
 # ClearPath AI Project Planner - Tool integrations
 
-Trello and Monday are live connectors. A user connects their own account and exports a plan as a new board.
-Asana and Jira are still placeholders. Their buttons only save a connection record and make no external calls.
+Trello, Monday and Asana are live connectors. A user connects their own account and exports a plan as a new board or project.
+Jira is still a placeholder. Its buttons only save a connection record and make no external calls.
 
 ## 1. Set up the shared Trello API key (one time, admin)
 
@@ -21,14 +21,15 @@ Never put a real key in the repository or in `.env.example`.
 If `TRELLO_API_KEY` is empty, the workspace **Integrations** tab shows "Trello is not set up yet" and the Connect button is disabled.
 The rest of the app keeps working.
 
-Monday needs no shared app key. Each user pastes their own Monday API token (see section 5).
+Monday and Asana need no shared app key. Each user pastes their own token (see sections 5 and 7).
 
 ## 2. Database tables for tool tokens (one time)
 
-User tokens are stored on the server in two Supabase tables, one row per user:
+User tokens are stored on the server in three Supabase tables, one row per user:
 
 - `public.trello_tokens`: the Trello access token, member id and username.
 - `public.monday_tokens`: the Monday API token, Monday user id and user name.
+- `public.asana_tokens`: the Asana personal access token, Asana user gid and user name.
 
 The app uses `SUPABASE_SERVICE_ROLE_KEY` to read and write these tables. Row level security is on and there are no user
 policies, so a browser cannot read any token. A user only ever gets their own connection status, never a token.
@@ -38,6 +39,7 @@ It is safe to run again. It adds:
 
 - the table `public.trello_tokens` (with row level security on and no user policies),
 - the table `public.monday_tokens` (with row level security on and no user policies),
+- the table `public.asana_tokens` (with row level security on and no user policies),
 - the optional task columns `priority` and `subtasks` (used for Trello labels and checklists, and Monday priority and subtasks).
 
 `SUPABASE_SERVICE_ROLE_KEY` is already needed for Stripe webhooks. Add it in Vercel if it is missing.
@@ -122,7 +124,51 @@ If the token is not valid, ClearPath shows a clear error and does not save it.
    The message names the failing step (workspace, board, column, group or item).
    The export creates a new board each time, so you can export again after edits.
 
-## 7. Files involved
+## 7. How a user connects Asana
+
+Each user pastes their own Asana personal access token (PAT). There is no shared app key.
+
+How to get the token:
+
+1. Sign in to Asana at https://app.asana.com.
+2. Go to the developer console: https://app.asana.com/0/my-apps (or open **My apps** from your profile).
+3. Open the **Personal access tokens** section and click **Create new token**.
+4. Copy the token (it looks like `1/1234567890:abcdef...`).
+5. In ClearPath, open a project -> **Integrations** -> **Asana** card.
+6. Paste the token in the **Asana personal access token** field (it is a password field) and click **Connect Asana**.
+7. ClearPath checks the token with Asana (`GET /users/me?opt_fields=name,email`) and saves it for this user on the server.
+8. The card shows **Connected as &lt;name&gt;**. To remove access, click **Disconnect Asana**. The saved token is deleted.
+
+If the token is rejected, ClearPath shows a clear error and does not save it.
+
+## 8. Export a plan to Asana
+
+1. In the **Integrations** tab, with Asana connected, click **Export to Asana**.
+2. ClearPath reads the user's workspaces (`GET /workspaces`) and uses the first workspace. If the user has no workspace,
+   the export stops with a clear message and creates nothing.
+3. ClearPath creates a new private project (`POST /projects`) named after the project.
+4. Sections (`POST /sections`):
+   - one section per phase, in the order the phases first appear in the plan;
+   - tasks with no phase go to a **General** section when other tasks have phases;
+   - if no task has a phase, the project uses **To Do**, **In Progress** and **Done** (from task progress).
+5. Tasks (`POST /tasks`), in plan task order, one task per ClearPath task:
+   - the task name;
+   - notes with owner, duration, start, finish, deliverable, priority and notes, plus a subtask checklist
+     (`- [ ] ...`) when the task has subtasks;
+   - a due date (`due_on`) set to the finish date (YYYY-MM-DD) when the task has one;
+   - a section membership so the task goes in its section group;
+   - No assignee is set, because ClearPath does not have the Asana user ids of the plan owners.
+6. Section names, priority labels and task notes follow the project output language
+   (English, Spanish, French, German, Portuguese or Italian).
+7. The page shows "The Asana project is ready." with an **Open project in Asana** link
+   (`https://app.asana.com/0/<project gid>`). The link is also saved on the workspace connection record and
+   shown after a reload.
+8. Clear error messages appear when the user is not connected, the token is rejected (401), the rate limit is hit (429,
+   retried up to 3 times), or the Asana API call fails. The message names the failing step
+   (workspace, project, section or task).
+   The export creates a new project each time, so you can export again after edits.
+
+## 9. Files involved
 
 - `src/lib/trello.ts`: authorize URL and app name.
 - `src/lib/trelloMapping.ts`: pure plan-to-board mapping (lists, cards, descriptions, due dates, labels, checklists).
@@ -133,11 +179,19 @@ If the token is not valid, ClearPath shows a clear error and does not save it.
 - `src/lib/mondayApi.ts`: Monday GraphQL API calls (server only).
 - `src/lib/mondayExport.ts`: creates the board, columns, groups and items on Monday.
 - `src/lib/mondayTokens.ts`: saves, reads and deletes the per-user Monday token (Supabase service role or local demo file).
+- `src/lib/asanaMapping.ts`: pure plan-to-project mapping (sections, tasks, notes, due dates).
+- `src/lib/asanaApi.ts`: Asana REST API calls (server only).
+- `src/lib/asanaExport.ts`: creates the project, sections and tasks on Asana.
+- `src/lib/asanaTokens.ts`: saves, reads and deletes the per-user Asana token (Supabase service role or local demo file).
 - `src/app/api/integrations/trello/*`: status, connect, disconnect routes and the callback page.
 - `src/app/api/integrations/monday/*`: status, connect and disconnect routes.
+- `src/app/api/integrations/asana/*`: status, connect and disconnect routes.
 - `src/app/api/workspaces/[id]/integrations/trello/export/route.ts`: Trello export endpoint.
 - `src/app/api/workspaces/[id]/integrations/monday/export/route.ts`: Monday export endpoint.
+- `src/app/api/workspaces/[id]/integrations/asana/export/route.ts`: Asana export endpoint.
 - `src/components/tabs/IntegrationsTab.tsx`: Connect, Disconnect and Export UI.
-- `src/lib/lexicon/integrations.ts`: UI and export labels in six languages.
+- `src/lib/lexicon/integrations.ts`: Trello and Monday UI and export labels in six languages (re-exports Asana labels).
+- `src/lib/lexicon/asana.ts`: Asana UI and export labels in six languages.
 - `src/lib/trelloMapping.test.ts`: tests for the pure Trello mapping code.
-- `src/lib/mondayMapping.test.ts`: tests for the pure Monday mapping code.
+- `src/lib/mondayMapping.test.ts`: tests for the pure Monday mapping code and requests.
+- `src/lib/asanaMapping.test.ts`: tests for the pure Asana mapping code and requests.
