@@ -236,7 +236,8 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
         } else if (data.code === "invalid_token") {
           setMondayNotice({ kind: "error", text: t("int.mondayInvalidToken") });
         } else {
-          setMondayNotice({ kind: "error", text: t("int.mondayExportError") });
+          const detail = typeof data.error === "string" && data.error ? ` ${data.error}` : "";
+          setMondayNotice({ kind: "error", text: t("int.mondayExportError") + detail });
         }
         return;
       }
