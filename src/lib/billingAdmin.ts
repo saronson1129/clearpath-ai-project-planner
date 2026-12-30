@@ -9,7 +9,7 @@ export async function applySubscriptionEvent(event: Stripe.Event) {
   let customerId: string | undefined;
   let subscriptionId: string | undefined;
   let status = "active";
-  let plan: "trial" | "pro" = "trial";
+  let plan: "trial" | "pro" = "pro";
 
   if (event.type === "checkout.session.completed") {
     const s = event.data.object as Stripe.Checkout.Session;
