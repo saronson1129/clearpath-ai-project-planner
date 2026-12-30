@@ -56,16 +56,16 @@ export type MondayColumnKey = "description" | "dueDate" | "priority" | "owner";
 export type MondayColumnDraft = {
   key: MondayColumnKey;
   title: string;
-  type: "long_text" | "date" | "status" | "text";
-  /** JSON string with the status labels, for create_column defaults. Status column only. */
-  defaults?: string;
+  type: "long_text" | "date" | "text";
 };
 
 export type MondayColumnValues = {
   description?: { text: string };
   dueDate?: { date: string };
-  priority?: { label: string };
-  owner?: { text: string };
+  /** Plain text value for the Priority text column (Low, Medium, High or Critical). */
+  priority?: string;
+  /** Plain text value for the Owner text column. */
+  owner?: string;
 };
 
 export type MondayItemDraft = {
@@ -148,18 +148,6 @@ function taskDue(task: Task): string | undefined {
   return match ? match[1] : undefined;
 }
 
-/** Defaults for the Priority status column: Low, Medium, High, Critical. */
-export function priorityColumnDefaults(labels: MondayLabelSet = DEFAULT_MONDAY_LABELS): string {
-  return JSON.stringify({
-    labels: [
-      { label: labels.low, color: "green" },
-      { label: labels.medium, color: "yellow" },
-      { label: labels.high, color: "orange" },
-      { label: labels.critical, color: "red" },
-    ],
-  });
-}
-
 /**
  * Build the Monday board draft for a plan.
  * - Groups follow the plan phases in the order they first appear.
@@ -167,6 +155,7 @@ export function priorityColumnDefaults(labels: MondayLabelSet = DEFAULT_MONDAY_L
  * - If no task has a phase, use To Do, In Progress and Done (by progress).
  * - Items keep the task order. Each item has a name and column values for
  *   Description, Due date (when set), Priority (when set) and Owner (when set).
+ * - The Priority column is a plain text column (Low, Medium, High, Critical).
  * - The Owner column is added only when at least one task has an owner.
  */
 export function buildMondayBoard(
@@ -202,7 +191,7 @@ export function buildMondayBoard(
   const columns: MondayColumnDraft[] = [
     { key: "description", title: labels.description, type: "long_text" },
     { key: "dueDate", title: labels.dueDate, type: "date" },
-    { key: "priority", title: labels.priority, type: "status", defaults: priorityColumnDefaults(labels) },
+    { key: "priority", title: labels.priority, type: "text" },
   ];
   if (hasOwners) columns.push({ key: "owner", title: labels.owner, type: "text" });
 
@@ -218,9 +207,9 @@ export function buildMondayBoard(
     const due = taskDue(task);
     if (due) columnValues.dueDate = { date: due };
     const priority = mondayPriorityLabel(task, labels);
-    if (priority) columnValues.priority = { label: priority };
+    if (priority) columnValues.priority = priority;
     const owner = clean(task.assignee);
-    if (owner) columnValues.owner = { text: owner };
+    if (owner) columnValues.owner = owner;
     group.items.push({
       name: clean(task.name) || "Task",
       taskId: task.id,

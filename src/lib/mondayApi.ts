@@ -5,12 +5,18 @@
 
 const MONDAY_API = "https://api.monday.com/v2";
 
+/** Monday access header. Requests without it will be rejected in the future. */
+const MONDAY_API_VERSION = "2024-10";
+
 export class MondayApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Name of the export step that failed (workspace, board, column, group, item). */
+  step?: string;
+  constructor(status: number, message: string, step?: string) {
     super(message);
     this.name = "MondayApiError";
     this.status = status;
+    this.step = step;
   }
 }
 
@@ -20,20 +26,46 @@ type GraphqlReply<T> = {
   error_message?: string;
 };
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function mondayGraphql<T>(token: string, query: string, variables: Record<string, unknown> = {}): Promise<T> {
   if (!token) throw new MondayApiError(401, "Monday is not connected.");
 
-  const res = await fetch(MONDAY_API, {
+  const init: RequestInit = {
     method: "POST",
     headers: {
       Authorization: token,
       "Content-Type": "application/json",
       Accept: "application/json",
-      "API-Version": "2024-10",
+      "API-Version": MONDAY_API_VERSION,
     },
     body: JSON.stringify({ query, variables }),
     cache: "no-store",
-  });
+  };
+
+  // Small retry for a dropped connection or a rate limit reply. Other replies are not retried,
+  // so a create call is never sent twice after a server error.
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      res = await fetch(MONDAY_API, init);
+      if (res.status === 429 && attempt < 2) {
+        await sleep(400 * (attempt + 1));
+        continue;
+      }
+      break;
+    } catch (e) {
+      if (attempt < 2) {
+        await sleep(400 * (attempt + 1));
+        continue;
+      }
+      const detail = e instanceof Error ? e.message : String(e);
+      throw new MondayApiError(502, `Could not reach Monday: ${detail}`);
+    }
+  }
+  if (!res) throw new MondayApiError(502, "Monday API request failed.");
 
   const text = await res.text();
   let parsed: GraphqlReply<T> | null = null;
@@ -75,28 +107,34 @@ export async function getMondayMe(token: string): Promise<MondayMe> {
 
 export type MondayWorkspace = { id: string; name: string };
 
-/** List the workspaces the user can see. */
+/** List the workspaces the user can see. Empty and 0 ids are dropped. */
 export async function listMondayWorkspaces(token: string): Promise<MondayWorkspace[]> {
   const data = await mondayGraphql<{ workspaces?: { id?: string | number; name?: string }[] }>(
     token,
     "query { workspaces { id name } }",
   );
   return (data.workspaces || [])
-    .filter((w) => w && w.id !== undefined && w.id !== null && String(w.id) !== "")
-    .map((w) => ({ id: String(w.id), name: w.name || "" }));
+    .filter((w) => w && w.id !== undefined && w.id !== null)
+    .map((w) => ({ id: String(w.id).trim(), name: w.name || "" }))
+    .filter((w) => w.id !== "" && w.id !== "0");
 }
 
-/** Create a new public board. Omit workspace_id when there is no workspace. */
+/**
+ * Create a new public board.
+ * workspace_id is sent only when there is a real workspace id. Never send 0 or an empty string.
+ */
 export async function createMondayBoard(
   token: string,
   opts: { name: string; workspaceId?: string },
 ): Promise<{ id: string; name: string; url?: string }> {
-  const hasWorkspace = Boolean(opts.workspaceId);
+  const rawWorkspaceId = typeof opts.workspaceId === "string" ? opts.workspaceId.trim() : "";
+  const workspaceId = rawWorkspaceId !== "" && rawWorkspaceId !== "0" ? rawWorkspaceId : "";
+  const hasWorkspace = workspaceId !== "";
   const query = hasWorkspace
     ? "mutation ($name: String!, $workspaceId: ID!) { create_board(board_name: $name, board_kind: public, workspace_id: $workspaceId) { id name url } }"
     : "mutation ($name: String!) { create_board(board_name: $name, board_kind: public) { id name url } }";
   const variables: Record<string, unknown> = { name: opts.name };
-  if (opts.workspaceId) variables.workspaceId = opts.workspaceId;
+  if (hasWorkspace) variables.workspaceId = workspaceId;
   const data = await mondayGraphql<{ create_board?: { id?: string | number; name?: string; url?: string } | null }>(
     token,
     query,
@@ -119,7 +157,7 @@ export async function createMondayGroup(token: string, boardId: string, name: st
   return { id: String(group.id), title: group.title || name };
 }
 
-/** Create a column on a board. `defaults` is a JSON string, used for status labels. */
+/** Create a column on a board. `defaults` is a JSON string for column types that need it. */
 export async function createMondayColumn(
   token: string,
   boardId: string,

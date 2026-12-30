@@ -69,11 +69,12 @@ export async function POST(_request: Request, { params }: Ctx) {
       connection: saved,
     });
   } catch (e) {
+    const step = e instanceof MondayApiError ? e.step : undefined;
     if (e instanceof MondayApiError && e.status === 401) {
-      return NextResponse.json({ error: e.message, code: "invalid_token" }, { status: 400 });
+      return NextResponse.json({ error: e.message, code: "invalid_token", step }, { status: 400 });
     }
     const message = e instanceof Error ? e.message : "Monday export failed.";
     console.error("Monday export failed", message);
-    return NextResponse.json({ error: message, code: "monday_export_failed" }, { status: 502 });
+    return NextResponse.json({ error: message, code: "monday_export_failed", step }, { status: 502 });
   }
 }
