@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import { requireUser } from "@/lib/auth";
+import { getWorkspace, upsertItem } from "@/lib/store";
+
+type Ctx = { params: Promise<{ id: string; connectionId: string }> };
+
+/**
+ * POST /api/workspaces/:id/connections/:connectionId/sync
+ * Placeholder for PM tool integrations (Asana, Jira, Trello, Monday).
+ * Body: { action: "connect" | "disconnect" | "export" | "import", workspaceName?, externalId? }
+ * Stores the connection record only. No real API calls are made yet.
+ */
+export async function POST(request: Request, { params }: Ctx) {
+  const auth = await requireUser();
+  if (!auth.user) return auth.response;
+  const user = auth.user;
+  const { id, connectionId } = await params;
+  let body: { action?: string; workspaceName?: string; externalId?: string } = {};
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+  const ws = await getWorkspace(user.id, id);
+  if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+  const conn = ws.connections.find((c) => c.id === connectionId);
+  if (!conn) return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+
+  const action = body.action || "connect";
+  const now = new Date().toISOString();
+  const updated = { ...conn };
+
+  if (action === "disconnect") {
+    updated.status = "not_connected";
+    updated.note = "Disconnected. Connection record kept for later.";
+  } else if (action === "connect") {
+    updated.status = "pending";
+    updated.workspaceName = body.workspaceName || conn.workspaceName || `${ws.name} (${conn.provider})`;
+    updated.externalId = body.externalId || conn.externalId || "";
+    updated.note = "Placeholder connection saved. Real API sync will be added later.";
+  } else if (action === "export" || action === "import") {
+    if (conn.status === "not_connected") {
+      return NextResponse.json({ error: "Connect the tool first." }, { status: 400 });
+    }
+    updated.status = "connected";
+    updated.lastSync = now;
+    updated.note = `Placeholder ${action} recorded. ${action === "export" ? `${ws.tasks.length} task(s) and ${ws.milestones.length} milestone(s) are ready to send.` : "Import will map external tasks to this workspace."} No real API call was made.`;
+  } else {
+    return NextResponse.json({ error: "Unknown action" }, { status: 400 });
+  }
+
+  const saved = await upsertItem(user.id, id, "connections", updated as unknown as Record<string, unknown>);
+  return NextResponse.json({ connection: saved });
+}
