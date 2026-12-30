@@ -9,7 +9,7 @@ import type { TrelloLabelSet } from "../trelloMapping";
 export const TRELLO_UI: Record<Language, Record<string, string>> = {
   en: {
     "int.integrationsSubtitle":
-      "Connect Trello or Monday and export a plan as a board with lists, cards or items. Asana and Jira are placeholders for now.",
+      "Connect Trello, Monday or Asana and export a plan as a board or project. Jira is a placeholder for now.",
     "int.trelloNotConfigured":
       "Trello is not set up yet. Add TRELLO_API_KEY to the environment variables (Vercel or .env.local), then redeploy or restart. See docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Connect Trello",
@@ -47,7 +47,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
   },
   es: {
     "int.integrationsSubtitle":
-      "Conecta Trello o Monday y exporta un plan como un tablero con listas, tarjetas o elementos. Asana y Jira por ahora son solo marcadores de posición.",
+      "Conecta Trello, Monday o Asana y exporta un plan como un tablero o proyecto. Jira por ahora es solo un marcador de posición.",
     "int.trelloNotConfigured":
       "Trello aún no está configurado. Añade TRELLO_API_KEY a las variables de entorno (Vercel o .env.local) y vuelve a desplegar o reiniciar. Consulta docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Conectar Trello",
@@ -85,7 +85,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
   },
   fr: {
     "int.integrationsSubtitle":
-      "Connectez Trello ou Monday et exportez un plan sous forme de tableau avec des listes, des cartes ou des éléments. Asana et Jira sont encore des espaces réservés.",
+      "Connectez Trello, Monday ou Asana et exportez un plan sous forme de tableau ou de projet. Jira est encore un espace réservé.",
     "int.trelloNotConfigured":
       "Trello n'est pas encore configuré. Ajoutez TRELLO_API_KEY aux variables d'environnement (Vercel ou .env.local), puis redéployez ou redémarrez. Voir docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Connecter Trello",
@@ -123,7 +123,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
   },
   de: {
     "int.integrationsSubtitle":
-      "Verbinden Sie Trello oder Monday und exportieren Sie einen Plan als Board mit Listen, Karten oder Elementen. Asana und Jira sind vorerst Platzhalter.",
+      "Verbinden Sie Trello, Monday oder Asana und exportieren Sie einen Plan als Board oder Projekt. Jira ist vorerst ein Platzhalter.",
     "int.trelloNotConfigured":
       "Trello ist noch nicht eingerichtet. Fügen Sie TRELLO_API_KEY zu den Umgebungsvariablen (Vercel oder .env.local) hinzu und stellen Sie neu bereit oder starten Sie neu. Siehe docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Trello verbinden",
@@ -161,7 +161,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
   },
   pt: {
     "int.integrationsSubtitle":
-      "Conecte o Trello ou o Monday e exporte um plano como um quadro com listas, cartões ou itens. Asana e Jira são marcadores de posição por enquanto.",
+      "Conecte o Trello, o Monday ou o Asana e exporte um plano como um quadro ou projeto. O Jira é um marcador de posição por enquanto.",
     "int.trelloNotConfigured":
       "O Trello ainda não está configurado. Adicione TRELLO_API_KEY às variáveis de ambiente (Vercel ou .env.local) e faça o deploy ou reinicie. Veja docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Conectar Trello",
@@ -199,7 +199,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
   },
   it: {
     "int.integrationsSubtitle":
-      "Collega Trello o Monday ed esporta un piano come board con liste, schede o elementi. Asana e Jira sono per ora segnaposto.",
+      "Collega Trello, Monday o Asana ed esporta un piano come board o progetto. Jira è per ora un segnaposto.",
     "int.trelloNotConfigured":
       "Trello non è ancora configurato. Aggiungi TRELLO_API_KEY alle variabili d'ambiente (Vercel o .env.local), poi esegui di nuovo il deploy o riavvia. Vedi docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Collega Trello",
@@ -515,3 +515,6 @@ export function mondayLabelSet(lang: Language): MondayLabelSet {
     subtasks: p("int.mondaySubtasks", "Subtasks"),
   };
 }
+
+/** Asana UI labels and export labels live in ./asana. Re-exported here with the other integrations. */
+export { ASANA_UI, asanaLabelSet } from "./asana";
