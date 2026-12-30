@@ -1,0 +1,43 @@
+diff --git a/src/lib/planner.ts b/src/lib/planner.ts
+index 44d8c48..5791a24 100644
+--- a/src/lib/planner.ts
++++ b/src/lib/planner.ts
+@@ -1,4 +1,5 @@
+ import { aiPlannerEnabled, proposeWithAI, type AIProposal } from "./aiPlanner";
++import { applyBriefDependencies } from "./dependencyInference";
+ import { computeSchedule } from "./engine";
+ import { scheduleWorkspace } from "./schedule";
+ import {
+@@ -321,6 +322,9 @@ function buildPlan(input: PlanInput, kind: ProjectKind, proposal: AIProposal | n
+     tpl = templateFor(kind);
+   }
+ 
++  // Add dependencies stated in the brief and connect the network so no task is isolated.
++  applyBriefDependencies(tpl, input.brief);
++
+   // Scale durations toward the requested duration in working days.
+   const daysPerWeek = Math.max(1, cal.workingDays.length);
+   let scale = 1;
+@@ -341,9 +345,10 @@ function buildPlan(input: PlanInput, kind: ProjectKind, proposal: AIProposal | n
+   const milestones: Milestone[] = [];
+   const budget: BudgetItem[] = [];
+   const start = new Date().toISOString();
++  const taskIds = tpl.map(() => uid("tsk"));
+ 
+   tpl.forEach((t, i) => {
+-    const id = uid("tsk");
++    const id = taskIds[i];
+     const assignee = pickAssignee(t.role, team, i);
+     const isCal = t.durType === "calendar";
+     const duration = isCal ? t.days : Math.max(1, Math.round(t.days * scale));
+@@ -357,7 +362,9 @@ function buildPlan(input: PlanInput, kind: ProjectKind, proposal: AIProposal | n
+       finish: "",
+       duration,
+       durationType: isCal ? "calendar" : "working",
+-      dependencies: (t.deps || []).filter((d) => d.i >= 0 && d.i < i).map((d) => ({ taskId: tasks[d.i].id, type: d.type || "FS", lag: d.lag || 0 })),
++      dependencies: (t.deps || [])
++        .filter((d) => d.i >= 0 && d.i < tpl.length && d.i !== i)
++        .map((d) => ({ taskId: taskIds[d.i], type: d.type || "FS", lag: d.lag || 0 })),
+       progress: 0,
+       milestone: false,
+       notes: t.ms ? undefined : undefined,
