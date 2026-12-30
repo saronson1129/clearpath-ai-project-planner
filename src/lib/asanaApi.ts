@@ -85,6 +85,7 @@ async function asanaRequest<T>(
   if (!parsed || parsed.data === undefined || parsed.data === null) {
     throw new AsanaApiError(502, "Asana returned an empty reply.");
   }
+  // addTask replies with {"data": {}}, so an empty object is valid here.
   return parsed.data;
 }
 
@@ -139,18 +140,31 @@ export async function createAsanaSection(
   return { gid: String(section.gid), name: section.name || opts.name };
 }
 
-/** Create a task in a project section. No assignee is set. */
+/**
+ * Create a task in a project. Asana needs the `projects` array; `memberships` alone is rejected.
+ * No assignee is set.
+ */
 export async function createAsanaTask(
   token: string,
-  task: { name: string; notes: string; dueOn?: string; project: string; section: string },
+  task: { name: string; notes: string; dueOn?: string; project: string },
 ): Promise<{ gid: string; name: string }> {
   const data: Record<string, unknown> = {
     name: task.name,
     notes: task.notes,
-    memberships: [{ project: task.project, section: task.section }],
+    projects: [task.project],
   };
   if (task.dueOn) data.due_on = task.dueOn;
   const created = await asanaRequest<{ gid?: string; name?: string }>(token, "POST", "/tasks", data);
   if (!created?.gid) throw new AsanaApiError(502, "Asana did not return a new task.");
   return { gid: String(created.gid), name: created.name || task.name };
+}
+
+/** Put an existing task in a section. Asana replies with {"data": {}}. */
+export async function addAsanaTaskToSection(token: string, sectionGid: string, taskGid: string): Promise<void> {
+  await asanaRequest<Record<string, unknown>>(
+    token,
+    "POST",
+    `/sections/${encodeURIComponent(sectionGid)}/addTask`,
+    { task: taskGid },
+  );
 }

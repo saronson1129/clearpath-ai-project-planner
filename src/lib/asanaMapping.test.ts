@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { buildAsanaProject, DEFAULT_ASANA_LABELS, asanaTaskNotes } from "./asanaMapping";
 import { asanaProjectUrl, exportWorkspaceToAsana } from "./asanaExport";
 import {
+  addAsanaTaskToSection,
   AsanaApiError,
   createAsanaProject,
   createAsanaTask,
@@ -182,7 +183,8 @@ test("Asana request shapes: me, workspaces, project and task payloads", async ()
     if (call === 1) return { body: { data: { gid: "1200", name: "ClearPath Solutions", email: "a@b.c" } } };
     if (call === 2) return { body: { data: [{ gid: "1917", name: "ClearPath" }, { gid: "", name: "Bad" }] } };
     if (call === 3) return { body: { data: { gid: "3000", name: "Plan" } } };
-    return { body: { data: { gid: "4000", name: "Kickoff" } } };
+    if (call === 4) return { body: { data: { gid: "4000", name: "Kickoff" } } };
+    return { body: { data: {} } };
   });
   try {
     const me = await getAsanaMe("pat_1");
@@ -207,7 +209,6 @@ test("Asana request shapes: me, workspaces, project and task payloads", async ()
       notes: "Duration: 1 days",
       dueOn: "2026-02-06",
       project: "3000",
-      section: "5000",
     });
     assert.equal(mocks.calls[3].url, "https://app.asana.com/api/1.0/tasks");
     const taskBody = JSON.parse(String(mocks.calls[3].init.body)) as { data: Record<string, unknown> };
@@ -215,11 +216,17 @@ test("Asana request shapes: me, workspaces, project and task payloads", async ()
       data: {
         name: "Kickoff",
         notes: "Duration: 1 days",
-        memberships: [{ project: "3000", section: "5000" }],
+        projects: ["3000"],
         due_on: "2026-02-06",
       },
     });
+    assert.equal("memberships" in taskBody.data, false);
     assert.equal("assignee" in taskBody.data, false);
+
+    await addAsanaTaskToSection("pat_1", "5000", "4000");
+    assert.equal(mocks.calls[4].url, "https://app.asana.com/api/1.0/sections/5000/addTask");
+    assert.equal(mocks.calls[4].init.method, "POST");
+    assert.deepEqual(JSON.parse(String(mocks.calls[4].init.body)), { data: { task: "4000" } });
 
     for (const call of mocks.calls) {
       const headers = call.init.headers as Record<string, string>;
@@ -235,16 +242,17 @@ test("Asana request shapes: me, workspaces, project and task payloads", async ()
 test("Asana task request omits due_on when there is no finish date", async () => {
   const mocks = mockFetch(() => ({ body: { data: { gid: "4000", name: "Task" } } }));
   try {
-    await createAsanaTask("pat_1", { name: "Task", notes: "n", project: "3000", section: "5000" });
+    await createAsanaTask("pat_1", { name: "Task", notes: "n", project: "3000" });
     const body = JSON.parse(String(mocks.calls[0].init.body)) as { data: Record<string, unknown> };
     assert.equal("due_on" in body.data, false);
-    assert.deepEqual(body.data.memberships, [{ project: "3000", section: "5000" }]);
+    assert.equal("memberships" in body.data, false);
+    assert.deepEqual(body.data.projects, ["3000"]);
   } finally {
     mocks.restore();
   }
 });
 
-test("Asana export creates project, sections and tasks in order and returns the project URL", async () => {
+test("Asana export creates project, sections and tasks, then adds each task to its section", async () => {
   const mocks = mockFetch((call) => {
     if (call === 1) return { body: { data: { gid: "1", name: "ClearPath Solutions" } } };
     if (call === 2) return { body: { data: [{ gid: "1917", name: "ClearPath" }] } };
@@ -252,7 +260,9 @@ test("Asana export creates project, sections and tasks in order and returns the 
     if (call === 4) return { body: { data: { gid: "5001", name: "Initiation" } } };
     if (call === 5) return { body: { data: { gid: "5002", name: "Build" } } };
     if (call === 6) return { body: { data: { gid: "4001", name: "Kickoff" } } };
-    return { body: { data: { gid: "4002", name: "Code" } } };
+    if (call === 7) return { body: { data: {} } };
+    if (call === 8) return { body: { data: { gid: "4002", name: "Code" } } };
+    return { body: { data: {} } };
   });
   try {
     const result = await exportWorkspaceToAsana(
@@ -270,20 +280,61 @@ test("Asana export creates project, sections and tasks in order and returns the 
     assert.equal(asanaProjectUrl("3000"), "https://app.asana.com/0/3000");
     assert.equal(result.sections, 2);
     assert.equal(result.tasks, 2);
+    assert.equal(mocks.calls.length, 9);
 
+    // Sections are created in phase order.
     const sectionCall = JSON.parse(String(mocks.calls[3].init.body)) as { data: Record<string, unknown> };
     assert.deepEqual(sectionCall, { data: { name: "Initiation", project: "3000" } });
+    const secondSection = JSON.parse(String(mocks.calls[4].init.body)) as { data: Record<string, unknown> };
+    assert.deepEqual(secondSection, { data: { name: "Build", project: "3000" } });
+
+    // Task 1 is created with projects: [project gid], then added to its section with addTask.
+    assert.equal(mocks.calls[5].url, "https://app.asana.com/api/1.0/tasks");
     const taskCall = JSON.parse(String(mocks.calls[5].init.body)) as { data: Record<string, unknown> };
     assert.deepEqual(taskCall, {
       data: {
         name: "Kickoff",
         notes: "Duration: 1 days\nFinish: 2026-01-09",
-        memberships: [{ project: "3000", section: "5001" }],
+        projects: ["3000"],
         due_on: "2026-01-09",
       },
     });
-    const secondTask = JSON.parse(String(mocks.calls[6].init.body)) as { data: Record<string, unknown> };
-    assert.deepEqual(secondTask.data.memberships, [{ project: "3000", section: "5002" }]);
+    assert.equal("memberships" in taskCall.data, false);
+    assert.equal(mocks.calls[6].url, "https://app.asana.com/api/1.0/sections/5001/addTask");
+    assert.deepEqual(JSON.parse(String(mocks.calls[6].init.body)), { data: { task: "4001" } });
+
+    // Task 2 has no finish date, so due_on is not sent. It goes in the Build section.
+    const secondTask = JSON.parse(String(mocks.calls[7].init.body)) as { data: Record<string, unknown> };
+    assert.deepEqual(secondTask, {
+      data: { name: "Code", notes: "Duration: 3 days", projects: ["3000"] },
+    });
+    assert.equal(mocks.calls[8].url, "https://app.asana.com/api/1.0/sections/5002/addTask");
+    assert.deepEqual(JSON.parse(String(mocks.calls[8].init.body)), { data: { task: "4002" } });
+  } finally {
+    mocks.restore();
+  }
+});
+
+test("Asana export fails at the task step when task creation is rejected", async () => {
+  const mocks = mockFetch((call) => {
+    if (call === 1) return { body: { data: { gid: "1", name: "ClearPath Solutions" } } };
+    if (call === 2) return { body: { data: [{ gid: "1917", name: "ClearPath" }] } };
+    if (call === 3) return { body: { data: { gid: "3000", name: "Test project" } } };
+    if (call === 4) return { body: { data: { gid: "5001", name: "Initiation" } } };
+    return { status: 400, body: { errors: [{ message: "You should specify one of workspace, parent, projects" }] } };
+  });
+  try {
+    await assert.rejects(
+      () =>
+        exportWorkspaceToAsana(
+          "pat_1",
+          { ...ws([task({ id: "t1", name: "Kickoff", phase: "Initiation" })]) } as Workspace,
+          DEFAULT_ASANA_LABELS,
+        ),
+      (e: unknown) => e instanceof AsanaApiError && e.step === "task" && /task step/.test(e.message),
+    );
+    // No addTask call happens when task creation fails.
+    assert.equal(mocks.calls.length, 5);
   } finally {
     mocks.restore();
   }
@@ -307,6 +358,32 @@ test("Asana export fails clearly at the workspace step when the user has no work
     );
     // No project is created when there is no workspace.
     assert.equal(mocks.calls.length, 2);
+  } finally {
+    mocks.restore();
+  }
+});
+
+test("Asana export names the section step when addTask fails", async () => {
+  const mocks = mockFetch((call) => {
+    if (call === 1) return { body: { data: { gid: "1", name: "ClearPath Solutions" } } };
+    if (call === 2) return { body: { data: [{ gid: "1917", name: "ClearPath" }] } };
+    if (call === 3) return { body: { data: { gid: "3000", name: "Test project" } } };
+    if (call === 4) return { body: { data: { gid: "5001", name: "Initiation" } } };
+    if (call === 5) return { body: { data: { gid: "4001", name: "Kickoff" } } };
+    return { status: 400, body: { errors: [{ message: "section: Not found" }] } };
+  });
+  try {
+    await assert.rejects(
+      () =>
+        exportWorkspaceToAsana(
+          "pat_1",
+          { ...ws([task({ id: "t1", name: "Kickoff", phase: "Initiation" })]) } as Workspace,
+          DEFAULT_ASANA_LABELS,
+        ),
+      (e: unknown) =>
+        e instanceof AsanaApiError && e.step === "section" && /section step/.test(e.message) && /Not found/.test(e.message),
+    );
+    assert.equal(mocks.calls[5].url, "https://app.asana.com/api/1.0/sections/5001/addTask");
   } finally {
     mocks.restore();
   }

@@ -2,6 +2,7 @@
 import type { Workspace } from "./types";
 import { buildAsanaProject, type AsanaLabelSet } from "./asanaMapping";
 import {
+  addAsanaTaskToSection,
   AsanaApiError,
   createAsanaProject,
   createAsanaSection,
@@ -38,6 +39,8 @@ async function step<T>(name: string, fn: () => Promise<T>): Promise<T> {
 /**
  * Create a new Asana project in the user's first workspace, with a section per phase
  * and one task per ClearPath task in task order.
+ * Tasks are created in the project with `projects: [project gid]`, then each task is
+ * added to its section with POST /sections/<section gid>/addTask.
  */
 export async function exportWorkspaceToAsana(
   token: string,
@@ -59,7 +62,7 @@ export async function exportWorkspaceToAsana(
     createAsanaProject(token, { name: draft.name, workspace: workspaceGid }),
   );
 
-  // Create the sections in order and remember their real gids for the task memberships.
+  // Create the sections in order and remember their real gids.
   const sectionGids = new Map<string, string>();
   for (const name of draft.sections) {
     const section = await step("section", () => createAsanaSection(token, { name, project: project.gid }));
@@ -68,17 +71,18 @@ export async function exportWorkspaceToAsana(
 
   let taskCount = 0;
   for (const taskDraft of draft.tasks) {
-    const sectionGid = sectionGids.get(taskDraft.section);
-    if (!sectionGid) continue;
-    await step("task", () =>
+    const created = await step("task", () =>
       createAsanaTask(token, {
         name: taskDraft.name,
         notes: taskDraft.notes,
         dueOn: taskDraft.dueOn,
         project: project.gid,
-        section: sectionGid,
       }),
     );
+    const sectionGid = sectionGids.get(taskDraft.section);
+    if (sectionGid) {
+      await step("section", () => addAsanaTaskToSection(token, sectionGid, created.gid));
+    }
     taskCount++;
   }
 
