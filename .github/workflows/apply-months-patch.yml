@@ -13,42 +13,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Apply edits
+      - name: Fix lexicon commas
         run: |
           node <<'NODE'
           const fs = require('fs');
-          function edit(file, pairs) {
-            let s = fs.readFileSync(file, 'utf8');
-            for (const [a, b] of pairs) {
-              if (!s.includes(a)) throw new Error('Missing text in ' + file + ': ' + a.slice(0, 60));
-              s = s.replace(a, b);
-            }
-            fs.writeFileSync(file, s);
+          for (const f of ['en', 'es', 'fr', 'de', 'pt', 'it']) {
+            const p = 'src/lib/lexicon/' + f + '.ts';
+            let s = fs.readFileSync(p, 'utf8');
+            let changed = false;
+            s = s.split('\n').map((l) => {
+              if (l.startsWith('  "ui.briefDurationKept":') && !l.trimEnd().endsWith(',')) {
+                changed = true;
+                return l + ',';
+              }
+              return l;
+            }).join('\n');
+            if (!changed) throw new Error('No missing comma found in ' + p);
+            fs.writeFileSync(p, s);
           }
-          edit('README.md', [[
-            '    lexicons/                    en, es, fr, de, pt, it phrase dictionaries',
-            '    lexicon/                     en, es, fr, de, pt, it phrase dictionaries'
-          ]]);
-          edit('src/lib/planner.ts', [
-            ['import { applyBriefDependencies } from "./dependencyInference";', 'import { parseBriefDuration } from "./briefDuration";\nimport { applyBriefDependencies } from "./dependencyInference";'],
-            ['  // Scale durations toward the requested duration in working days.\n  const daysPerWeek = Math.max(1, cal.workingDays.length);\n  let scale = 1;\n  if (input.durationWeeks && input.durationWeeks > 0) {', '  // Scale durations toward the requested duration in working days.\n  // A month duration in the brief uses 1 month = 4 weeks (Standard Mon-Fri calendar).\n  const daysPerWeek = Math.max(1, cal.workingDays.length);\n  const targetWeeks = input.durationWeeks && input.durationWeeks > 0 ? input.durationWeeks : parseBriefDuration(input.brief)?.weeks;\n  let scale = 1;\n  if (targetWeeks && targetWeeks > 0) {'],
-            ['    const target = input.durationWeeks * daysPerWeek;', '    const target = targetWeeks * daysPerWeek;'],
-            ['    proposal = await proposeWithAI(input.brief, { durationWeeks: input.durationWeeks, methodology: input.methodology, team: input.team });', '    const durationWeeks = input.durationWeeks && input.durationWeeks > 0 ? input.durationWeeks : parseBriefDuration(input.brief)?.weeks;\n    proposal = await proposeWithAI(input.brief, { durationWeeks, methodology: input.methodology, team: input.team });']
-          ]);
-          const hints = [
-            ['en.ts', 'Target duration (weeks)', '  "ui.durationHint": "In weeks. 1 month = 4 weeks = 20 working days.",\n  "ui.briefDurationHelp": "You can write a duration in the brief, like 6 months or one year. 1 month = 4 weeks.",\n  "ui.briefDurationAuto": "Your brief gives a duration of {months} month(s). The plan will use {weeks} weeks.",\n  "ui.briefDurationKept": "Your brief mentions {months} month(s) ({weeks} weeks). The weeks field value ({fieldWeeks}) will be used."'],
-            ['es.ts', 'Duración objetivo (semanas)', '  "ui.durationHint": "En semanas. 1 mes = 4 semanas = 20 días laborables.",\n  "ui.briefDurationHelp": "Puedes escribir una duración en el resumen, como 6 meses o un año. 1 mes = 4 semanas.",\n  "ui.briefDurationAuto": "Tu resumen indica una duración de {months} mes(es). El plan usará {weeks} semanas.",\n  "ui.briefDurationKept": "Tu resumen menciona {months} mes(es) ({weeks} semanas). Se usará el valor del campo de semanas ({fieldWeeks})."'],
-            ['fr.ts', 'Durée cible (semaines)', '  "ui.durationHint": "En semaines. 1 mois = 4 semaines = 20 jours ouvrés.",\n  "ui.briefDurationHelp": "Vous pouvez indiquer une durée dans le descriptif, par exemple 6 mois ou un an. 1 mois = 4 semaines.",\n  "ui.briefDurationAuto": "Votre descriptif indique une durée de {months} mois. Le plan utilisera {weeks} semaines.",\n  "ui.briefDurationKept": "Votre descriptif mentionne {months} mois ({weeks} semaines). La valeur du champ semaines ({fieldWeeks}) sera utilisée."'],
-            ['de.ts', 'Zieldauer (Wochen)', '  "ui.durationHint": "In Wochen. 1 Monat = 4 Wochen = 20 Arbeitstage.",\n  "ui.briefDurationHelp": "Sie können eine Dauer in der Projektbeschreibung angeben, z. B. 6 Monate oder ein Jahr. 1 Monat = 4 Wochen.",\n  "ui.briefDurationAuto": "Ihre Projektbeschreibung nennt eine Dauer von {months} Monat(en). Der Plan nutzt {weeks} Wochen.",\n  "ui.briefDurationKept": "Ihre Projektbeschreibung nennt {months} Monat(e) ({weeks} Wochen). Der Wert im Feld Wochen ({fieldWeeks}) wird verwendet."'],
-            ['pt.ts', 'Duração desejada (semanas)', '  "ui.durationHint": "Em semanas. 1 mês = 4 semanas = 20 dias úteis.",\n  "ui.briefDurationHelp": "Você pode escrever uma duração no resumo, como 6 meses ou um ano. 1 mês = 4 semanas.",\n  "ui.briefDurationAuto": "Seu resumo indica uma duração de {months} mês(es). O plano usará {weeks} semanas.",\n  "ui.briefDurationKept": "Seu resumo menciona {months} mês(es) ({weeks} semanas). O valor do campo de semanas ({fieldWeeks}) será usado."'],
-            ['it.ts', 'Durata prevista (settimane)', '  "ui.durationHint": "In settimane. 1 mese = 4 settimane = 20 giorni lavorativi.",\n  "ui.briefDurationHelp": "Puoi indicare una durata nel riepilogo, ad esempio 6 mesi o un anno. 1 mese = 4 settimane.",\n  "ui.briefDurationAuto": "Il riepilogo indica una durata di {months} mese/i. Il piano userà {weeks} settimane.",\n  "ui.briefDurationKept": "Il riepilogo menziona {months} mese/i ({weeks} settimane). Verrà usato il valore del campo settimane ({fieldWeeks})."']
-          ];
-          for (const [file, oldValue, additions] of hints) {
-            const p = 'src/lib/lexicon/' + file;
-            const oldLine = '  "ui.duration": "' + oldValue + '",';
-            edit(p, [[oldLine, oldLine + '\n' + additions]]);
-          }
-          console.log('edits applied');
+          console.log('commas added');
           NODE
       - name: Install deps
         run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
@@ -56,14 +39,16 @@ jobs:
         run: |
           set +e
           npx tsc --noEmit > /tmp/checks.txt 2>&1
-          echo "tsc_exit=$?" >> /tmp/checks.txt
+          tsc=$?
+          echo "tsc_exit=$tsc" >> /tmp/checks.txt
           npm test >> /tmp/checks.txt 2>&1
-          echo "test_exit=$?" >> /tmp/checks.txt
+          tnpm=$?
+          echo "test_exit=$tnpm" >> /tmp/checks.txt
           cat /tmp/checks.txt
+          if [ "$tsc" != "0" ] || [ "$tnpm" != "0" ]; then exit 1; fi
       - name: Write status
         run: |
           {
-            echo "planner_has_months=$(grep -c parseBriefDuration src/lib/planner.ts)"
             echo "en_has_hint=$(grep -c briefDurationHelp src/lib/lexicon/en.ts)"
             echo "readme_fixed=$(grep -c '^    lexicon/' README.md)"
             grep -E 'tsc_exit=|test_exit=|^# (tests|pass|fail)|not ok' /tmp/checks.txt
@@ -73,6 +58,6 @@ jobs:
         run: |
           git config user.name "Steve Aronson"
           git config user.email "311590930+saronson1129@users.noreply.github.com"
-          git add README.md src/lib/planner.ts src/lib/lexicon/de.ts src/lib/lexicon/en.ts src/lib/lexicon/es.ts src/lib/lexicon/fr.ts src/lib/lexicon/it.ts src/lib/lexicon/pt.ts apply-status.txt
-          git commit -m "Apply month durations in planner and localized wizard hints"
+          git add src/lib/lexicon/de.ts src/lib/lexicon/en.ts src/lib/lexicon/es.ts src/lib/lexicon/fr.ts src/lib/lexicon/it.ts src/lib/lexicon/pt.ts apply-status.txt
+          git commit -m "Fix commas in locale hint strings"
           git push
