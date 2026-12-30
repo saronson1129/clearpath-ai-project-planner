@@ -16,6 +16,11 @@ export function stripeMode(): "live" | "test" {
   return key.startsWith("sk_live_") || key.startsWith("rk_live_") ? "live" : "test";
 }
 
+/** Trello is on when the shared app API key is set. Each user still connects their own account. */
+export function trelloConfigured(): boolean {
+  return Boolean(process.env.TRELLO_API_KEY);
+}
+
 /** True when the app runs on a hosting platform (for example Vercel), where the local file store does not work. */
 export function isHosted(): boolean {
   return Boolean(process.env.VERCEL || process.env.VERCEL_ENV);

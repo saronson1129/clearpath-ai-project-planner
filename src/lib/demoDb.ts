@@ -13,9 +13,18 @@ export type DemoProfile = {
   stripeSubscriptionId?: string;
 };
 
+export type DemoTrelloToken = {
+  token: string;
+  memberId?: string;
+  username?: string;
+  connectedAt: string;
+};
+
 export type DemoDB = {
   workspaces: Workspace[];
   profiles: Record<string, DemoProfile>;
+  /** Local demo only: per-user Trello tokens. Hosted mode uses the Supabase table trello_tokens. */
+  trelloTokens?: Record<string, DemoTrelloToken>;
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -31,9 +40,9 @@ export function readDemoDb(): DemoDB {
   try {
     const raw = fs.readFileSync(DB_FILE, "utf8");
     const parsed = JSON.parse(raw) as DemoDB;
-    return { workspaces: parsed.workspaces || [], profiles: parsed.profiles || {} };
+    return { workspaces: parsed.workspaces || [], profiles: parsed.profiles || {}, trelloTokens: parsed.trelloTokens || {} };
   } catch {
-    return { workspaces: [], profiles: {} };
+    return { workspaces: [], profiles: {}, trelloTokens: {} };
   }
 }
 
