@@ -1,4 +1,5 @@
 import type { Language } from "../types";
+import type { MondayLabelSet } from "../mondayMapping";
 import type { TrelloLabelSet } from "../trelloMapping";
 
 /**
@@ -7,8 +8,8 @@ import type { TrelloLabelSet } from "../trelloMapping";
  */
 export const TRELLO_UI: Record<Language, Record<string, string>> = {
   en: {
-    "int.trelloSubtitle":
-      "Connect your Trello account and export a plan as a Trello board with lists and cards. Asana, Jira and Monday are placeholders for now.",
+    "int.integrationsSubtitle":
+      "Connect Trello or Monday and export a plan as a board with lists, cards or items. Asana and Jira are placeholders for now.",
     "int.trelloNotConfigured":
       "Trello is not set up yet. Add TRELLO_API_KEY to the environment variables (Vercel or .env.local), then redeploy or restart. See docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Connect Trello",
@@ -45,8 +46,8 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloBoardDescription": "Exported from ClearPath AI Project Planner.",
   },
   es: {
-    "int.trelloSubtitle":
-      "Conecta tu cuenta de Trello y exporta un plan como un tablero de Trello con listas y tarjetas. Asana, Jira y Monday por ahora son solo marcadores de posición.",
+    "int.integrationsSubtitle":
+      "Conecta Trello o Monday y exporta un plan como un tablero con listas, tarjetas o elementos. Asana y Jira por ahora son solo marcadores de posición.",
     "int.trelloNotConfigured":
       "Trello aún no está configurado. Añade TRELLO_API_KEY a las variables de entorno (Vercel o .env.local) y vuelve a desplegar o reiniciar. Consulta docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Conectar Trello",
@@ -83,8 +84,8 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloBoardDescription": "Exportado desde ClearPath AI Project Planner.",
   },
   fr: {
-    "int.trelloSubtitle":
-      "Connectez votre compte Trello et exportez un plan sous forme de tableau Trello avec des listes et des cartes. Asana, Jira et Monday sont encore des espaces réservés.",
+    "int.integrationsSubtitle":
+      "Connectez Trello ou Monday et exportez un plan sous forme de tableau avec des listes, des cartes ou des éléments. Asana et Jira sont encore des espaces réservés.",
     "int.trelloNotConfigured":
       "Trello n'est pas encore configuré. Ajoutez TRELLO_API_KEY aux variables d'environnement (Vercel ou .env.local), puis redéployez ou redémarrez. Voir docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Connecter Trello",
@@ -121,8 +122,8 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloBoardDescription": "Exporté depuis ClearPath AI Project Planner.",
   },
   de: {
-    "int.trelloSubtitle":
-      "Verbinden Sie Ihr Trello-Konto und exportieren Sie einen Plan als Trello-Board mit Listen und Karten. Asana, Jira und Monday sind vorerst Platzhalter.",
+    "int.integrationsSubtitle":
+      "Verbinden Sie Trello oder Monday und exportieren Sie einen Plan als Board mit Listen, Karten oder Elementen. Asana und Jira sind vorerst Platzhalter.",
     "int.trelloNotConfigured":
       "Trello ist noch nicht eingerichtet. Fügen Sie TRELLO_API_KEY zu den Umgebungsvariablen (Vercel oder .env.local) hinzu und stellen Sie neu bereit oder starten Sie neu. Siehe docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Trello verbinden",
@@ -159,8 +160,8 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloBoardDescription": "Exportiert aus ClearPath AI Project Planner.",
   },
   pt: {
-    "int.trelloSubtitle":
-      "Conecte sua conta do Trello e exporte um plano como um quadro do Trello com listas e cartões. Asana, Jira e Monday são marcadores de posição por enquanto.",
+    "int.integrationsSubtitle":
+      "Conecte o Trello ou o Monday e exporte um plano como um quadro com listas, cartões ou itens. Asana e Jira são marcadores de posição por enquanto.",
     "int.trelloNotConfigured":
       "O Trello ainda não está configurado. Adicione TRELLO_API_KEY às variáveis de ambiente (Vercel ou .env.local) e faça o deploy ou reinicie. Veja docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Conectar Trello",
@@ -197,8 +198,8 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloBoardDescription": "Exportado do ClearPath AI Project Planner.",
   },
   it: {
-    "int.trelloSubtitle":
-      "Collega il tuo account Trello ed esporta un piano come board Trello con liste e schede. Asana, Jira e Monday sono per ora segnaposto.",
+    "int.integrationsSubtitle":
+      "Collega Trello o Monday ed esporta un piano come board con liste, schede o elementi. Asana e Jira sono per ora segnaposto.",
     "int.trelloNotConfigured":
       "Trello non è ancora configurato. Aggiungi TRELLO_API_KEY alle variabili d'ambiente (Vercel o .env.local), poi esegui di nuovo il deploy o riavvia. Vedi docs/INTEGRATIONS.md.",
     "int.trelloConnect": "Collega Trello",
@@ -257,5 +258,260 @@ export function trelloLabelSet(lang: Language): TrelloLabelSet {
     low: p("int.trelloLow", "Low priority"),
     subtasks: p("int.trelloSubtasks", "Subtasks"),
     boardDescription: p("int.trelloBoardDescription", "Exported from ClearPath AI Project Planner."),
+  };
+}
+
+/**
+ * Monday integration UI labels and export labels for all six languages.
+ */
+export const MONDAY_UI: Record<Language, Record<string, string>> = {
+  en: {
+    "int.mondayConnect": "Connect Monday",
+    "int.mondayConnectHint":
+      "Paste your Monday API token below. ClearPath checks the token with Monday, then saves it on the server.",
+    "int.mondayTokenLabel": "Monday API token",
+    "int.mondayTokenPlaceholder": "Paste your API token",
+    "int.mondayMissingToken": "Paste your Monday API token first.",
+    "int.mondayInvalidToken": "The Monday API token is not valid. Check the token and try again.",
+    "int.mondayConnectedAs": "Connected as {name}.",
+    "int.mondayDisconnect": "Disconnect Monday",
+    "int.mondayDisconnected": "Monday is disconnected. The saved API token was deleted.",
+    "int.mondayExport": "Export to Monday",
+    "int.mondayExportSuccess": "The Monday board is ready.",
+    "int.mondayExportError": "Could not export to Monday. Check your Monday connection and try again.",
+    "int.mondayExportNotConnected": "Connect Monday first, then export again.",
+    "int.mondayOpenBoard": "Open board in Monday",
+    "int.mondayConnectError": "Could not connect Monday. Try again.",
+    "int.mondayDescription": "Description",
+    "int.mondayDueDate": "Due date",
+    "int.mondayPriority": "Priority",
+    "int.mondayOwner": "Owner",
+    "int.mondayDuration": "Duration",
+    "int.mondayDays": "days",
+    "int.mondayStart": "Start",
+    "int.mondayFinish": "Finish",
+    "int.mondayDeliverable": "Deliverable",
+    "int.mondayNotes": "Notes",
+    "int.mondayTodo": "To Do",
+    "int.mondayInProgress": "In Progress",
+    "int.mondayDone": "Done",
+    "int.mondayGeneral": "General",
+    "int.mondayLow": "Low",
+    "int.mondayMedium": "Medium",
+    "int.mondayHigh": "High",
+    "int.mondayCritical": "Critical",
+    "int.mondaySubtasks": "Subtasks",
+  },
+  es: {
+    "int.mondayConnect": "Conectar Monday",
+    "int.mondayConnectHint":
+      "Pega tu token de API de Monday abajo. ClearPath comprueba el token con Monday y luego lo guarda en el servidor.",
+    "int.mondayTokenLabel": "Token de API de Monday",
+    "int.mondayTokenPlaceholder": "Pega tu token de API",
+    "int.mondayMissingToken": "Pega primero tu token de API de Monday.",
+    "int.mondayInvalidToken": "El token de API de Monday no es válido. Revisa el token e inténtalo de nuevo.",
+    "int.mondayConnectedAs": "Conectado como {name}.",
+    "int.mondayDisconnect": "Desconectar Monday",
+    "int.mondayDisconnected": "Monday está desconectado. El token de API guardado se eliminó.",
+    "int.mondayExport": "Exportar a Monday",
+    "int.mondayExportSuccess": "El tablero de Monday está listo.",
+    "int.mondayExportError": "No se pudo exportar a Monday. Revisa tu conexión de Monday e inténtalo de nuevo.",
+    "int.mondayExportNotConnected": "Conecta Monday primero y luego exporta de nuevo.",
+    "int.mondayOpenBoard": "Abrir el tablero en Monday",
+    "int.mondayConnectError": "No se pudo conectar Monday. Inténtalo de nuevo.",
+    "int.mondayDescription": "Descripción",
+    "int.mondayDueDate": "Fecha límite",
+    "int.mondayPriority": "Prioridad",
+    "int.mondayOwner": "Responsable",
+    "int.mondayDuration": "Duración",
+    "int.mondayDays": "días",
+    "int.mondayStart": "Inicio",
+    "int.mondayFinish": "Fin",
+    "int.mondayDeliverable": "Entregable",
+    "int.mondayNotes": "Notas",
+    "int.mondayTodo": "Por hacer",
+    "int.mondayInProgress": "En curso",
+    "int.mondayDone": "Hecho",
+    "int.mondayGeneral": "General",
+    "int.mondayLow": "Baja",
+    "int.mondayMedium": "Media",
+    "int.mondayHigh": "Alta",
+    "int.mondayCritical": "Crítica",
+    "int.mondaySubtasks": "Subtareas",
+  },
+  fr: {
+    "int.mondayConnect": "Connecter Monday",
+    "int.mondayConnectHint":
+      "Collez votre jeton d'API Monday ci-dessous. ClearPath vérifie le jeton auprès de Monday, puis l'enregistre sur le serveur.",
+    "int.mondayTokenLabel": "Jeton d'API Monday",
+    "int.mondayTokenPlaceholder": "Collez votre jeton d'API",
+    "int.mondayMissingToken": "Collez d'abord votre jeton d'API Monday.",
+    "int.mondayInvalidToken": "Le jeton d'API Monday n'est pas valide. Vérifiez le jeton et réessayez.",
+    "int.mondayConnectedAs": "Connecté en tant que {name}.",
+    "int.mondayDisconnect": "Déconnecter Monday",
+    "int.mondayDisconnected": "Monday est déconnecté. Le jeton d'API enregistré a été supprimé.",
+    "int.mondayExport": "Exporter vers Monday",
+    "int.mondayExportSuccess": "Le tableau Monday est prêt.",
+    "int.mondayExportError": "Impossible d'exporter vers Monday. Vérifiez votre connexion Monday et réessayez.",
+    "int.mondayExportNotConnected": "Connectez Monday d'abord, puis exportez à nouveau.",
+    "int.mondayOpenBoard": "Ouvrir le tableau dans Monday",
+    "int.mondayConnectError": "Impossible de connecter Monday. Réessayez.",
+    "int.mondayDescription": "Description",
+    "int.mondayDueDate": "Échéance",
+    "int.mondayPriority": "Priorité",
+    "int.mondayOwner": "Responsable",
+    "int.mondayDuration": "Durée",
+    "int.mondayDays": "jours",
+    "int.mondayStart": "Début",
+    "int.mondayFinish": "Fin",
+    "int.mondayDeliverable": "Livrable",
+    "int.mondayNotes": "Notes",
+    "int.mondayTodo": "À faire",
+    "int.mondayInProgress": "En cours",
+    "int.mondayDone": "Terminé",
+    "int.mondayGeneral": "Général",
+    "int.mondayLow": "Basse",
+    "int.mondayMedium": "Moyenne",
+    "int.mondayHigh": "Haute",
+    "int.mondayCritical": "Critique",
+    "int.mondaySubtasks": "Sous-tâches",
+  },
+  de: {
+    "int.mondayConnect": "Monday verbinden",
+    "int.mondayConnectHint":
+      "Fügen Sie unten Ihr Monday-API-Token ein. ClearPath prüft das Token bei Monday und speichert es dann auf dem Server.",
+    "int.mondayTokenLabel": "Monday-API-Token",
+    "int.mondayTokenPlaceholder": "API-Token einfügen",
+    "int.mondayMissingToken": "Fügen Sie zuerst Ihr Monday-API-Token ein.",
+    "int.mondayInvalidToken": "Das Monday-API-Token ist ungültig. Prüfen Sie das Token und versuchen Sie es erneut.",
+    "int.mondayConnectedAs": "Verbunden als {name}.",
+    "int.mondayDisconnect": "Monday trennen",
+    "int.mondayDisconnected": "Monday ist getrennt. Das gespeicherte API-Token wurde gelöscht.",
+    "int.mondayExport": "Nach Monday exportieren",
+    "int.mondayExportSuccess": "Das Monday-Board ist fertig.",
+    "int.mondayExportError": "Der Export nach Monday ist fehlgeschlagen. Prüfen Sie Ihre Monday-Verbindung und versuchen Sie es erneut.",
+    "int.mondayExportNotConnected": "Verbinden Sie zuerst Monday und exportieren Sie dann erneut.",
+    "int.mondayOpenBoard": "Board in Monday öffnen",
+    "int.mondayConnectError": "Monday konnte nicht verbunden werden. Versuchen Sie es erneut.",
+    "int.mondayDescription": "Beschreibung",
+    "int.mondayDueDate": "Fälligkeitsdatum",
+    "int.mondayPriority": "Priorität",
+    "int.mondayOwner": "Verantwortlich",
+    "int.mondayDuration": "Dauer",
+    "int.mondayDays": "Tage",
+    "int.mondayStart": "Start",
+    "int.mondayFinish": "Ende",
+    "int.mondayDeliverable": "Lieferobjekt",
+    "int.mondayNotes": "Notizen",
+    "int.mondayTodo": "Zu erledigen",
+    "int.mondayInProgress": "In Bearbeitung",
+    "int.mondayDone": "Erledigt",
+    "int.mondayGeneral": "Allgemein",
+    "int.mondayLow": "Niedrig",
+    "int.mondayMedium": "Mittel",
+    "int.mondayHigh": "Hoch",
+    "int.mondayCritical": "Kritisch",
+    "int.mondaySubtasks": "Teilaufgaben",
+  },
+  pt: {
+    "int.mondayConnect": "Conectar Monday",
+    "int.mondayConnectHint":
+      "Cole seu token de API do Monday abaixo. O ClearPath verifica o token no Monday e depois o salva no servidor.",
+    "int.mondayTokenLabel": "Token de API do Monday",
+    "int.mondayTokenPlaceholder": "Cole seu token de API",
+    "int.mondayMissingToken": "Cole primeiro seu token de API do Monday.",
+    "int.mondayInvalidToken": "O token de API do Monday não é válido. Verifique o token e tente novamente.",
+    "int.mondayConnectedAs": "Conectado como {name}.",
+    "int.mondayDisconnect": "Desconectar Monday",
+    "int.mondayDisconnected": "O Monday está desconectado. O token de API salvo foi excluído.",
+    "int.mondayExport": "Exportar para o Monday",
+    "int.mondayExportSuccess": "O quadro do Monday está pronto.",
+    "int.mondayExportError": "Não foi possível exportar para o Monday. Verifique sua conexão do Monday e tente novamente.",
+    "int.mondayExportNotConnected": "Conecte o Monday primeiro e depois exporte novamente.",
+    "int.mondayOpenBoard": "Abrir o quadro no Monday",
+    "int.mondayConnectError": "Não foi possível conectar o Monday. Tente novamente.",
+    "int.mondayDescription": "Descrição",
+    "int.mondayDueDate": "Data de entrega",
+    "int.mondayPriority": "Prioridade",
+    "int.mondayOwner": "Responsável",
+    "int.mondayDuration": "Duração",
+    "int.mondayDays": "dias",
+    "int.mondayStart": "Início",
+    "int.mondayFinish": "Fim",
+    "int.mondayDeliverable": "Entregável",
+    "int.mondayNotes": "Notas",
+    "int.mondayTodo": "A fazer",
+    "int.mondayInProgress": "Em andamento",
+    "int.mondayDone": "Concluído",
+    "int.mondayGeneral": "Geral",
+    "int.mondayLow": "Baixa",
+    "int.mondayMedium": "Média",
+    "int.mondayHigh": "Alta",
+    "int.mondayCritical": "Crítica",
+    "int.mondaySubtasks": "Subtarefas",
+  },
+  it: {
+    "int.mondayConnect": "Collega Monday",
+    "int.mondayConnectHint":
+      "Incolla qui sotto il tuo token API di Monday. ClearPath verifica il token con Monday e poi lo salva sul server.",
+    "int.mondayTokenLabel": "Token API di Monday",
+    "int.mondayTokenPlaceholder": "Incolla il tuo token API",
+    "int.mondayMissingToken": "Incolla prima il tuo token API di Monday.",
+    "int.mondayInvalidToken": "Il token API di Monday non è valido. Controlla il token e riprova.",
+    "int.mondayConnectedAs": "Collegato come {name}.",
+    "int.mondayDisconnect": "Scollega Monday",
+    "int.mondayDisconnected": "Monday è scollegato. Il token API salvato è stato eliminato.",
+    "int.mondayExport": "Esporta in Monday",
+    "int.mondayExportSuccess": "La board Monday è pronta.",
+    "int.mondayExportError": "Impossibile esportare in Monday. Controlla la connessione Monday e riprova.",
+    "int.mondayExportNotConnected": "Collega prima Monday, poi esporta di nuovo.",
+    "int.mondayOpenBoard": "Apri la board in Monday",
+    "int.mondayConnectError": "Impossibile collegare Monday. Riprova.",
+    "int.mondayDescription": "Descrizione",
+    "int.mondayDueDate": "Scadenza",
+    "int.mondayPriority": "Priorità",
+    "int.mondayOwner": "Responsabile",
+    "int.mondayDuration": "Durata",
+    "int.mondayDays": "giorni",
+    "int.mondayStart": "Inizio",
+    "int.mondayFinish": "Fine",
+    "int.mondayDeliverable": "Consegnabile",
+    "int.mondayNotes": "Note",
+    "int.mondayTodo": "Da fare",
+    "int.mondayInProgress": "In corso",
+    "int.mondayDone": "Fatto",
+    "int.mondayGeneral": "Generale",
+    "int.mondayLow": "Bassa",
+    "int.mondayMedium": "Media",
+    "int.mondayHigh": "Alta",
+    "int.mondayCritical": "Critica",
+    "int.mondaySubtasks": "Sottocompiti",
+  },
+};
+
+/** Label set for the Monday board draft in the selected output language. */
+export function mondayLabelSet(lang: Language): MondayLabelSet {
+  const d = MONDAY_UI[lang] || MONDAY_UI.en;
+  const p = (key: string, fallback: string) => d[key] ?? MONDAY_UI.en[key] ?? fallback;
+  return {
+    description: p("int.mondayDescription", "Description"),
+    dueDate: p("int.mondayDueDate", "Due date"),
+    priority: p("int.mondayPriority", "Priority"),
+    owner: p("int.mondayOwner", "Owner"),
+    duration: p("int.mondayDuration", "Duration"),
+    days: p("int.mondayDays", "days"),
+    start: p("int.mondayStart", "Start"),
+    finish: p("int.mondayFinish", "Finish"),
+    deliverable: p("int.mondayDeliverable", "Deliverable"),
+    notes: p("int.mondayNotes", "Notes"),
+    todo: p("int.mondayTodo", "To Do"),
+    inProgress: p("int.mondayInProgress", "In Progress"),
+    done: p("int.mondayDone", "Done"),
+    general: p("int.mondayGeneral", "General"),
+    low: p("int.mondayLow", "Low"),
+    medium: p("int.mondayMedium", "Medium"),
+    high: p("int.mondayHigh", "High"),
+    critical: p("int.mondayCritical", "Critical"),
+    subtasks: p("int.mondaySubtasks", "Subtasks"),
   };
 }
