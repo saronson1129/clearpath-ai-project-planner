@@ -125,7 +125,7 @@ The app still works. The **Plans and billing** page shows a clear note that Stri
 - Status report: .xlsx, .csv, .pdf, .docx
 - **Copy JSON** button copies the standard project JSON to your clipboard.
 
-**The MS Project XML** follows the Microsoft Project XML (MSPDI) format: project dates, calendar with holidays, WBS/outline numbers, tasks, durations, all four dependency types with lag, milestones, critical flag, total slack, baseline dates, resources and assignments. It opens in Microsoft Project and can be imported in Primavera P6.
+**The MS Project XML** follows the Microsoft Project XML (MSPDI) format and the Microsoft Project data model (`src/lib/msProject.ts`): project dates, a Standard calendar with holidays, hierarchical WBS codes and outline levels (phase summary tasks with subtasks), task name, duration in working days, Start/Finish, predecessors with FS/SS/FF/SF links and lag, constraints (Start No Earlier Than), milestone flag (zero duration), resources and assignments, cost, % complete, notes and baseline dates. It uses an 8-hour working day (08:00-12:00, 13:00-17:00), 480 minutes per day, 2400 minutes per week and 20 days per month; the workspace calendar controls the working week and holidays. The XML is checked against the Microsoft Project 2007 MSPDI schema in this project's checks, but it was not opened in real Microsoft Project here.
 
 ---
 
@@ -154,7 +154,7 @@ The rule-based planner reads the brief and picks a template for the project type
 - Circular dependencies are reported as an error instead of a loop. Missing dependency targets are ignored with a warning.
 
 ### Unit tests (`src/lib/engine.test.ts`)
-Run `npm test`. The suite uses fixed small cases: FS chain over a weekend, FS chain with a lag, SS/FF/SF links, holidays, calendar-day tasks, a 4-day week, critical path and float on a diamond network, a 5-working-day slip on a critical task (and a slip inside float), baseline variance, circular dependencies, milestones. 13 tests.
+Run `npm test`. The engine suite uses fixed small cases: FS chain over a weekend, FS chain with a lag, SS/FF/SF links, holidays, calendar-day tasks, a 4-day week, critical path and float on a diamond network, a 5-working-day slip on a critical task (and a slip inside float), baseline variance, circular dependencies, milestones. The planner suite checks generated dependencies and brief wording. The MS Project suite checks the standard model fields, hierarchy, predecessor types and lag, constraints, milestones, resources, assignments, XML element order and every export format. 22 tests.
 
 ### Optional AI planning (`OPENAI_API_KEY`, not required)
 The free rule-based planner is the default. If you later add `OPENAI_API_KEY` to `.env.local`, the app asks an OpenAI-compatible model to propose tasks, durations and dependency links, validates the result, and falls back to the rule-based planner on any error. The engine still computes all dates. Set `CLEARPATH_DISABLE_AI=1` to force rules. If you use a non-OpenAI provider, set `OPENAI_BASE_URL` and `OPENAI_MODEL`. This is optional and costs money only if you choose to use it.
@@ -276,7 +276,8 @@ src/
     aiPlanner.ts                 optional AI proposal adapter (off by default)
     translate.ts                 free deterministic translation layer
     lexicon/                     en, es, fr, de, pt, it phrase dictionaries
-    export.ts                    standard JSON model, xlsx, csv, docx, pdf, MS Project XML, import
+    export.ts                    standard JSON model, xlsx, csv, docx, pdf, import
+    msProject.ts                 MS Project standard model, hierarchical WBS/summary tasks, MSPDI XML
     report.ts                    weekly status report (localized)
     store.ts                     data layer (Supabase or local demo file) + recalculation
     auth.ts, env.ts, stripe.ts, i18n.ts, types.ts
