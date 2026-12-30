@@ -1,0 +1,222 @@
+-- ============================================================
+-- ClearPath AI Project Planner - Supabase (Postgres) schema
+-- Run this once in: Supabase Dashboard -> SQL Editor -> New query -> Paste -> Run
+-- Safe to run again (uses IF NOT EXISTS / DROP POLICY IF EXISTS).
+-- ============================================================
+
+create extension if not exists "pgcrypto";
+
+-- ---------- Profiles (one row per user, holds plan/subscription) ----------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  email text,
+  plan text not null default 'trial' check (plan in ('trial', 'pro')),
+  status text not null default 'trialing',
+  trial_ends_at timestamptz not null default (now() + interval '14 days'),
+  stripe_customer_id text,
+  stripe_subscription_id text,
+  updated_at timestamptz not null default now()
+);
+
+-- ---------- Workspaces (one per client or project) ----------
+create table if not exists public.workspaces (
+  id text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  client text not null default '',
+  brief text not null default '',
+  start_date date,
+  currency text not null default 'USD',
+  created_at timestamptz not null default now()
+);
+create index if not exists workspaces_user_id_idx on public.workspaces (user_id);
+
+-- ---------- Tasks (work breakdown structure) ----------
+create table if not exists public.tasks (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  wbs text not null default '',
+  name text not null,
+  phase text not null default '',
+  assignee text not null default '',
+  start date,
+  duration integer not null default 1,
+  dependencies jsonb not null default '[]'::jsonb,
+  progress integer not null default 0,
+  milestone boolean not null default false
+);
+create index if not exists tasks_workspace_id_idx on public.tasks (workspace_id);
+
+-- ---------- Milestones ----------
+create table if not exists public.milestones (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  date date,
+  status text not null default 'planned' check (status in ('planned', 'at_risk', 'done')),
+  task_id text
+);
+create index if not exists milestones_workspace_id_idx on public.milestones (workspace_id);
+
+-- ---------- CRAID log (constraints, risks, assumptions, issues, dependencies) ----------
+create table if not exists public.craid_items (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  type text not null check (type in ('constraint', 'risk', 'assumption', 'issue', 'dependency')),
+  title text not null,
+  description text not null default '',
+  owner text not null default '',
+  probability text check (probability in ('low', 'medium', 'high')),
+  impact text check (impact in ('low', 'medium', 'high')),
+  status text not null default 'open' check (status in ('open', 'mitigating', 'closed')),
+  due_date date
+);
+create index if not exists craid_items_workspace_id_idx on public.craid_items (workspace_id);
+
+-- ---------- Budget lines ----------
+create table if not exists public.budget_items (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  category text not null default 'Other',
+  description text not null default '',
+  planned numeric(14, 2) not null default 0,
+  actual numeric(14, 2) not null default 0,
+  date date
+);
+create index if not exists budget_items_workspace_id_idx on public.budget_items (workspace_id);
+
+-- ---------- Stakeholders ----------
+create table if not exists public.stakeholders (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null default '',
+  role text not null default '',
+  organization text not null default '',
+  email text not null default '',
+  influence text not null default 'medium' check (influence in ('low', 'medium', 'high')),
+  interest text not null default 'medium' check (interest in ('low', 'medium', 'high')),
+  communication text not null default ''
+);
+create index if not exists stakeholders_workspace_id_idx on public.stakeholders (workspace_id);
+
+-- ---------- Communication log ----------
+create table if not exists public.comm_entries (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  date date,
+  type text not null default 'other' check (type in ('email', 'meeting', 'call', 'report', 'other')),
+  audience text not null default '',
+  subject text not null default '',
+  summary text not null default '',
+  follow_up text
+);
+create index if not exists comm_entries_workspace_id_idx on public.comm_entries (workspace_id);
+
+-- ---------- PM tool connections (placeholder integration records) ----------
+create table if not exists public.tool_connections (
+  id text primary key,
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider text not null check (provider in ('asana', 'jira', 'trello', 'monday')),
+  status text not null default 'not_connected' check (status in ('not_connected', 'pending', 'connected')),
+  workspace_name text,
+  external_id text,
+  last_sync timestamptz,
+  note text
+);
+create index if not exists tool_connections_workspace_id_idx on public.tool_connections (workspace_id);
+
+-- ============================================================
+-- Row Level Security: each user sees and changes only their own rows
+-- ============================================================
+alter table public.profiles enable row level security;
+alter table public.workspaces enable row level security;
+alter table public.tasks enable row level security;
+alter table public.milestones enable row level security;
+alter table public.craid_items enable row level security;
+alter table public.budget_items enable row level security;
+alter table public.stakeholders enable row level security;
+alter table public.comm_entries enable row level security;
+alter table public.tool_connections enable row level security;
+
+drop policy if exists "profiles_select_own" on public.profiles;
+create policy "profiles_select_own" on public.profiles for select using (auth.uid() = id);
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles for insert with check (auth.uid() = id);
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
+
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'workspaces', 'tasks', 'milestones', 'craid_items', 'budget_items',
+    'stakeholders', 'comm_entries', 'tool_connections'
+  ] loop
+    execute format('drop policy if exists "owner_select" on public.%I', t);
+    execute format('create policy "owner_select" on public.%I for select using (auth.uid() = user_id)', t);
+    execute format('drop policy if exists "owner_insert" on public.%I', t);
+    execute format('create policy "owner_insert" on public.%I for insert with check (auth.uid() = user_id)', t);
+    execute format('drop policy if exists "owner_update" on public.%I', t);
+    execute format('create policy "owner_update" on public.%I for update using (auth.uid() = user_id) with check (auth.uid() = user_id)', t);
+    execute format('drop policy if exists "owner_delete" on public.%I', t);
+    execute format('create policy "owner_delete" on public.%I for delete using (auth.uid() = user_id)', t);
+  end loop;
+end $$;
+
+-- ============================================================
+-- Create a profile automatically when a new user signs up
+-- ============================================================
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, trial_ends_at)
+  values (new.id, new.email, now() + interval '14 days')
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ============================================================
+-- Upgrade from schema v1 (safe to run on an existing database)
+-- Adds the scheduling fields, project calendar and language settings.
+-- ============================================================
+alter table public.workspaces add column if not exists methodology text not null default 'waterfall';
+alter table public.workspaces add column if not exists calendar jsonb;
+alter table public.workspaces add column if not exists team jsonb not null default '[]'::jsonb;
+alter table public.workspaces add column if not exists input_language text not null default 'en';
+alter table public.workspaces add column if not exists output_language text not null default 'en';
+alter table public.workspaces add column if not exists target_end_date date;
+alter table public.workspaces add column if not exists scope text;
+alter table public.workspaces add column if not exists objectives jsonb not null default '[]'::jsonb;
+alter table public.workspaces add column if not exists deliverables jsonb not null default '[]'::jsonb;
+alter table public.workspaces add column if not exists planner_mode text not null default 'rules';
+alter table public.workspaces add column if not exists baseline_set_at timestamptz;
+
+alter table public.tasks add column if not exists finish date;
+alter table public.tasks add column if not exists duration_type text not null default 'working';
+alter table public.tasks add column if not exists baseline_start date;
+alter table public.tasks add column if not exists baseline_finish date;
+alter table public.tasks add column if not exists constraint_start date;
+alter table public.tasks add column if not exists notes text;
+alter table public.tasks add column if not exists deliverable text;
+
+-- ============================================================
+-- Done. Next: copy your Project URL and anon key into .env.local
+-- ============================================================
