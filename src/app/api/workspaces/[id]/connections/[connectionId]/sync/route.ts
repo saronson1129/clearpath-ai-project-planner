@@ -6,9 +6,9 @@ type Ctx = { params: Promise<{ id: string; connectionId: string }> };
 
 /**
  * POST /api/workspaces/:id/connections/:connectionId/sync
- * Placeholder for PM tool integrations (Asana, Jira, Trello, Monday).
+ * Placeholder for PM tool integrations (Asana, Jira, Monday). Trello is a live connector
+ * and uses /api/integrations/trello and /api/workspaces/:id/integrations/trello/export.
  * Body: { action: "connect" | "disconnect" | "export" | "import", workspaceName?, externalId? }
- * Stores the connection record only. No real API calls are made yet.
  */
 export async function POST(request: Request, { params }: Ctx) {
   const auth = await requireUser();
@@ -25,6 +25,14 @@ export async function POST(request: Request, { params }: Ctx) {
   if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
   const conn = ws.connections.find((c) => c.id === connectionId);
   if (!conn) return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+
+  // Trello is a live integration now. It connects and exports through /api/integrations/trello.
+  if (conn.provider === "trello") {
+    return NextResponse.json(
+      { error: "Trello uses the live Trello connection. Connect Trello and use Export to Trello.", code: "use_trello_integration" },
+      { status: 400 },
+    );
+  }
 
   const action = body.action || "connect";
   const now = new Date().toISOString();
