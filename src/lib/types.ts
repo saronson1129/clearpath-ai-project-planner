@@ -63,6 +63,10 @@ export type Task = {
   constraintStart?: string;
   notes?: string;
   deliverable?: string;
+  /** Optional priority label for tool integrations. */
+  priority?: Level;
+  /** Optional subtasks for tool integrations (Trello checklist). */
+  subtasks?: string[];
 };
 
 export type Milestone = {
@@ -210,6 +214,8 @@ export function normalizeTask(t: Partial<Task> & { id: string }): Task {
     constraintStart: t.constraintStart || undefined,
     notes: t.notes || undefined,
     deliverable: t.deliverable || undefined,
+    priority: t.priority === "low" || t.priority === "medium" || t.priority === "high" ? t.priority : undefined,
+    subtasks: Array.isArray(t.subtasks) ? t.subtasks.map((s) => String(s)).filter(Boolean) : undefined,
   };
 }
 
