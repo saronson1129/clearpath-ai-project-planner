@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --import tsx --test src/lib/engine.test.ts src/lib/planner.test.ts src/lib/msProject.test.ts src/lib/env.test.ts src/lib/trelloMapping.test.ts src/lib/mondayMapping.test.ts src/lib/asanaMapping.test.ts src/lib/jiraMapping.test.ts"
+    "test": "node --import tsx --test src/lib/engine.test.ts src/lib/planner.test.ts src/lib/msProject.test.ts src/lib/env.test.ts src/lib/trelloMapping.test.ts src/lib/mondayMapping.test.ts src/lib/asanaMapping.test.ts src/lib/jiraMapping.test.ts src/lib/planAccess.test.ts src/lib/billingMapping.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
