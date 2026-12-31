@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
+import { PlanBlocked, planErrorKey, planNameKey } from "@/components/PlanNotice";
 import { ProgressBar, todayIso } from "@/components/ui";
 import { parseBriefDuration } from "@/lib/briefDuration";
 import { LANGUAGES, LANGUAGE_NAMES, METHODOLOGIES, type Language, type Methodology, type Workspace } from "@/lib/types";
@@ -22,6 +23,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<{ code?: string; plan?: string } | null>(null);
+  const [plan, setPlan] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -52,6 +55,15 @@ export default function DashboardPage() {
       }
       const data = await res.json();
       setWorkspaces(data.workspaces || []);
+      try {
+        const sres = await fetch("/api/billing/status", { cache: "no-store" });
+        if (sres.ok) {
+          const sdata = await sres.json();
+          if (typeof sdata?.profile?.plan === "string") setPlan(sdata.profile.plan);
+        }
+      } catch {
+        // plan label is optional
+      }
     } catch {
       setError(t("common.error"));
     } finally {
@@ -77,6 +89,7 @@ export default function DashboardPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setBlocked(null);
     const briefDuration = parseBriefDuration(form.brief);
     const weeksToSend = !durationEdited && briefDuration ? briefDuration.weeks : form.durationWeeks;
     try {
@@ -105,7 +118,14 @@ export default function DashboardPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed");
+      if (!res.ok) {
+        if (planErrorKey(data.code, data.plan)) {
+          setBlocked({ code: data.code, plan: data.plan });
+          setBusy(false);
+          return;
+        }
+        throw new Error(data.error || "Failed");
+      }
       router.push(`/workspaces/${data.workspace.id}`);
     } catch (err) {
       setError(err instanceof Error && err.message !== "Failed" ? err.message : t("common.error"));
@@ -124,6 +144,7 @@ export default function DashboardPage() {
     if (!file) return;
     setImportMsg(null);
     setError(null);
+    setBlocked(null);
     try {
       const text = await file.text();
       let json: unknown;
@@ -140,6 +161,10 @@ export default function DashboardPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (planErrorKey(data.code, data.plan)) {
+          setBlocked({ code: data.code, plan: data.plan });
+          return;
+        }
         setError(data.error || t("ui.importInvalid"));
         return;
       }
@@ -161,10 +186,18 @@ export default function DashboardPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_440px]">
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-bold">{t("dash.title")}</h1>
-          <span className="text-sm text-slate-500">{workspaces.length}</span>
+          <div className="flex items-center gap-2">
+            {plan ? (
+              <span className="badge bg-brand-50 text-brand-700">
+                {t("pl.planLabel")}: {t(planNameKey(plan))}
+              </span>
+            ) : null}
+            <span className="text-sm text-slate-500">{workspaces.length}</span>
+          </div>
         </div>
+        {blocked ? <PlanBlocked messageKey={planErrorKey(blocked.code, blocked.plan) || "pl.msgTrialEnded"} /> : null}
         {loading ? (
           <p className="text-sm text-slate-500">{t("common.loading")}</p>
         ) : workspaces.length === 0 ? (
@@ -344,6 +377,7 @@ export default function DashboardPage() {
                 <input id="ws-team" className="input" value={form.team} onChange={(e) => setForm({ ...form, team: e.target.value })} placeholder="Ann (Project Manager), Luis (Developer), Priya (QA Analyst)" />
               </div>
               <p className="rounded-lg bg-brand-50 p-2 text-xs text-brand-700">{t("ui.plannerRules")}</p>
+              {blocked ? <PlanBlocked messageKey={planErrorKey(blocked.code, blocked.plan) || "pl.msgTrialEnded"} /> : null}
               {error ? <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{error}</p> : null}
               <div className="flex gap-2">
                 <button type="button" onClick={() => setStep(1)} className="btn-secondary">{t("ui.back")}</button>
