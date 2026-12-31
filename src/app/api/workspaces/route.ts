@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { generatePlanAsync } from "@/lib/planner";
 import { scheduleWorkspace } from "@/lib/schedule";
 import { createWorkspace, ensureConnections, listWorkspaces } from "@/lib/store";
@@ -18,6 +19,8 @@ export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
   const user = auth.user;
+  const denied = await enforcePlan(user, "workspace_create");
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await request.json();

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { getWorkspace, upsertItem } from "@/lib/store";
 
 type Ctx = { params: Promise<{ id: string; connectionId: string }> };
@@ -25,6 +26,12 @@ export async function POST(request: Request, { params }: Ctx) {
   if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
   const conn = ws.connections.find((c) => c.id === connectionId);
   if (!conn) return NextResponse.json({ error: "Connection not found" }, { status: 404 });
+  const action = body.action || "connect";
+  // Disconnect stays allowed for everyone. Connect, export and import follow the plan rules.
+  if (action !== "disconnect") {
+    const denied = await enforcePlan(user, "tool_export");
+    if (denied) return denied;
+  }
 
   // Trello is a live integration now. It connects and exports through /api/integrations/trello.
   if (conn.provider === "trello") {
@@ -58,7 +65,6 @@ export async function POST(request: Request, { params }: Ctx) {
     );
   }
 
-  const action = body.action || "connect";
   const now = new Date().toISOString();
   const updated = { ...conn };
 

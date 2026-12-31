@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { parsePlanInput } from "@/lib/planInput";
 import { generatePlanAsync } from "@/lib/planner";
 
@@ -13,6 +14,8 @@ export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
   const user = auth.user;
+  const denied = await enforcePlan(user, "plan_generate");
+  if (denied) return denied;
   let body: Record<string, unknown>;
   try {
     body = await request.json();

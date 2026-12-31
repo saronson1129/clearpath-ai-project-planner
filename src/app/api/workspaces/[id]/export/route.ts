@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { buildExport, exportContentType, exportFilename, type ExportFormat, type ExportType } from "@/lib/export";
 import { generateReport } from "@/lib/report";
 import { getWorkspace } from "@/lib/store";
@@ -14,6 +15,8 @@ export async function GET(request: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
   const user = auth.user;
+  const denied = await enforcePlan(user, "file_export");
+  if (denied) return denied;
   const { id } = await params;
   const url = new URL(request.url);
   let type = (url.searchParams.get("type") || "plan") as ExportType;
