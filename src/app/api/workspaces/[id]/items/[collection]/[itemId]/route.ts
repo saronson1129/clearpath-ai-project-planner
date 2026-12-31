@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { deleteItem, getWorkspace, recalcWorkspace, upsertItem } from "@/lib/store";
+import { deleteItemForActor, getWorkspaceForActor, recalcWorkspaceForActor, upsertItemForActor } from "@/lib/store";
+import { canEditCollection } from "@/lib/teamAccess";
 import { COLLECTIONS, normalizeTask, type Collection, type Task } from "@/lib/types";
+import { actorAccess, getWorkspaceActor, memberReadOnlyResponse, workspaceNotFound } from "@/lib/workspaceActor";
 
 type Ctx = { params: Promise<{ id: string; collection: string; itemId: string }> };
 
@@ -14,14 +16,18 @@ export async function PATCH(request: Request, ctx: Ctx) {
   if (!COLLECTIONS.includes(collection as Collection)) {
     return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
   }
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (!canEditCollection(actor.role, collection)) return memberReadOnlyResponse();
   let body: Record<string, unknown>;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  const ws = await getWorkspace(user.id, id);
-  if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+  const access = actorAccess(actor);
+  const ws = await getWorkspaceForActor(access, id);
+  if (!ws) return workspaceNotFound();
   const existing = (ws[collection as Collection] as unknown as Record<string, unknown>[]).find((x) => x.id === itemId);
   if (!existing) return NextResponse.json({ error: "Item not found" }, { status: 404 });
   let merged: Record<string, unknown> = { ...existing, ...body, id: itemId };
@@ -29,8 +35,9 @@ export async function PATCH(request: Request, ctx: Ctx) {
     merged = normalizeTask(merged as unknown as Partial<Task> & { id: string }) as unknown as Record<string, unknown>;
   }
   try {
-    const item = await upsertItem(user.id, id, collection as Collection, merged);
-    const workspace = collection === "tasks" ? await recalcWorkspace(user.id, id) : null;
+    const item = await upsertItemForActor(access, id, collection as Collection, merged);
+    if (!item) return workspaceNotFound();
+    const workspace = collection === "tasks" ? await recalcWorkspaceForActor(access, id) : null;
     const fresh = workspace ? workspace.tasks.find((t) => t.id === itemId) : null;
     return NextResponse.json({ item: fresh || item, workspace });
   } catch (e) {
@@ -48,8 +55,12 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   if (!COLLECTIONS.includes(collection as Collection)) {
     return NextResponse.json({ error: "Unknown collection" }, { status: 404 });
   }
-  const ok = await deleteItem(user.id, id, collection as Collection, itemId);
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (!canEditCollection(actor.role, collection)) return memberReadOnlyResponse();
+  const access = actorAccess(actor);
+  const ok = await deleteItemForActor(access, id, collection as Collection, itemId);
   if (!ok) return NextResponse.json({ error: "Item not found" }, { status: 404 });
-  const workspace = collection === "tasks" ? await recalcWorkspace(user.id, id) : null;
+  const workspace = collection === "tasks" ? await recalcWorkspaceForActor(access, id) : null;
   return NextResponse.json({ ok: true, workspace });
 }

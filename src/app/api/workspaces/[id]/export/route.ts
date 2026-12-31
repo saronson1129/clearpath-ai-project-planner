@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { enforcePlan } from "@/lib/planGuard";
 import { buildExport, exportContentType, exportFilename, type ExportFormat, type ExportType } from "@/lib/export";
+import { fileExportDenial, getPlanAccess, planDenialBody } from "@/lib/planAccess";
 import { generateReport } from "@/lib/report";
-import { getWorkspace } from "@/lib/store";
+import { getWorkspaceForActor } from "@/lib/store";
 import { LANGUAGES, type Language } from "@/lib/types";
+import { actorAccess, getWorkspaceActor, workspaceNotFound } from "@/lib/workspaceActor";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -15,9 +16,12 @@ export async function GET(request: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
   const user = auth.user;
-  const denied = await enforcePlan(user, "file_export");
-  if (denied) return denied;
   const { id } = await params;
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  // Owners use their own plan. Members use the workspace owner's Team access.
+  const denial = fileExportDenial(getPlanAccess(actor.ownerProfile, new Date()));
+  if (denial) return NextResponse.json(planDenialBody(denial), { status: 403 });
   const url = new URL(request.url);
   let type = (url.searchParams.get("type") || "plan") as ExportType;
   let format = (url.searchParams.get("format") || "xlsx") as ExportFormat;
@@ -26,8 +30,8 @@ export async function GET(request: Request, { params }: Ctx) {
   if (!TYPES.includes(type) || !FORMATS.includes(format)) {
     return NextResponse.json({ error: "Supported: type=plan|report|craid|json, format=xlsx|csv|docx|pdf|xml|json" }, { status: 400 });
   }
-  const ws = await getWorkspace(user.id, id);
-  if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+  const ws = await getWorkspaceForActor(actorAccess(actor), id);
+  if (!ws) return workspaceNotFound();
   const langParam = url.searchParams.get("lang");
   const lang = LANGUAGES.includes(langParam as Language) ? (langParam as Language) : ws.outputLanguage || "en";
   try {

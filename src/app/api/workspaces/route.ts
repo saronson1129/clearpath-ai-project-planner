@@ -4,6 +4,7 @@ import { enforcePlan } from "@/lib/planGuard";
 import { generatePlanAsync } from "@/lib/planner";
 import { scheduleWorkspace } from "@/lib/schedule";
 import { createWorkspace, ensureConnections, listWorkspaces } from "@/lib/store";
+import { listSharedWorkspaces } from "@/lib/workspaceActor";
 import { normalizeCalendar, TOOL_PROVIDERS, uid, type ToolConnection, type Workspace } from "@/lib/types";
 import { parsePlanInput } from "@/lib/planInput";
 
@@ -12,7 +13,9 @@ export async function GET() {
   if (!auth.user) return auth.response;
   const user = auth.user;
   const workspaces = await listWorkspaces(user.id);
-  return NextResponse.json({ workspaces });
+  // Workspaces shared with this user through a Team seat (accepted invitations only).
+  const sharedWorkspaces = await listSharedWorkspaces(user);
+  return NextResponse.json({ workspaces, sharedWorkspaces });
 }
 
 export async function POST(request: Request) {

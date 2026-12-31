@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
-import { recalcWorkspace, updateWorkspaceMeta, deleteWorkspace, ensureConnections, getWorkspace, type WorkspaceMetaPatch } from "@/lib/store";
+import { recalcWorkspace, updateWorkspaceMeta, deleteWorkspace, ensureConnections, getWorkspace, getWorkspaceForActor, type WorkspaceMetaPatch } from "@/lib/store";
 import { LANGUAGES, METHODOLOGIES, type Language, type ProjectCalendar } from "@/lib/types";
+import { actorAccess, getWorkspaceActor, ownerOnlyResponse, workspaceAccessInfo, workspaceNotFound } from "@/lib/workspaceActor";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -10,10 +11,18 @@ export async function GET(_req: Request, { params }: Ctx) {
   if (!auth.user) return auth.response;
   const user = auth.user;
   const { id } = await params;
-  const ws = await getWorkspace(user.id, id);
-  if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
-  await ensureConnections(user.id, ws);
-  return NextResponse.json({ workspace: ws });
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  let ws;
+  if (actor.role === "owner") {
+    ws = await getWorkspace(user.id, id);
+    if (!ws) return workspaceNotFound();
+    await ensureConnections(user.id, ws);
+  } else {
+    ws = await getWorkspaceForActor(actorAccess(actor), id);
+    if (!ws) return workspaceNotFound();
+  }
+  return NextResponse.json({ workspace: ws, access: workspaceAccessInfo(actor) });
 }
 
 export async function PATCH(request: Request, { params }: Ctx) {
@@ -21,6 +30,9 @@ export async function PATCH(request: Request, { params }: Ctx) {
   if (!auth.user) return auth.response;
   const user = auth.user;
   const { id } = await params;
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (actor.role !== "owner") return ownerOnlyResponse();
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -42,7 +54,7 @@ export async function PATCH(request: Request, { params }: Ctx) {
   if (typeof body.scope === "string") patch.scope = body.scope.slice(0, 1000);
   try {
     const updated = await updateWorkspaceMeta(user.id, id, patch);
-    if (!updated) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+    if (!updated) return workspaceNotFound();
     const ws = await recalcWorkspace(user.id, id);
     return NextResponse.json({ workspace: ws || updated });
   } catch (e) {
@@ -56,7 +68,10 @@ export async function DELETE(_req: Request, { params }: Ctx) {
   if (!auth.user) return auth.response;
   const user = auth.user;
   const { id } = await params;
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (actor.role !== "owner") return ownerOnlyResponse();
   const ok = await deleteWorkspace(user.id, id);
-  if (!ok) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+  if (!ok) return workspaceNotFound();
   return NextResponse.json({ ok: true });
 }
