@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
+import { PlanBlocked, fileExportBlockKey, planErrorKey, usePlanAccess } from "@/components/PlanNotice";
 import { ExecTab } from "@/components/tabs/ExecTab";
 import { PlanTab } from "@/components/tabs/PlanTab";
 import { CraidTab } from "@/components/tabs/CraidTab";
@@ -38,6 +39,8 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
   const [tab, setTab] = useState<TabKey>("dashboard");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [blockedKey, setBlockedKey] = useState<string | null>(null);
+  const access = usePlanAccess();
 
   const outLang: Language = (ws.outputLanguage || "en") as Language;
   const view = useMemo(() => localizeWorkspace(ws, outLang), [ws, outLang]);
@@ -116,8 +119,21 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
 
   async function copyJson() {
     setMessage(null);
+    const key = fileExportBlockKey(access);
+    if (key) {
+      setBlockedKey(key);
+      return;
+    }
+    setBlockedKey(null);
     try {
       const res = await fetch(`/api/workspaces/${ws.id}/export?format=json`, { cache: "no-store" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const pk = planErrorKey(data.code, data.plan);
+        if (pk) setBlockedKey(pk);
+        else setError(data.error || t("common.error"));
+        return;
+      }
       const text = await res.text();
       await navigator.clipboard.writeText(text);
       setMessage(t("ui.jsonCopied"));
@@ -129,7 +145,15 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
 
   const applyLocal = (collection: Collection, item: Record<string, unknown>) => setWs((prev) => (prev ? applyUpsert(prev, collection, item) : prev));
   const props = { ws, view, saveItem, patchItem, removeItem, applyLocal, setWorkspace: (next: Workspace) => setWs(next) };
-  const exportHref = (type: string, format: string) => `/api/workspaces/${ws.id}/export?type=${type}&format=${format}&lang=${outLang}`;
+  function download(type: string, format: string) {
+    const key = fileExportBlockKey(access);
+    if (key) {
+      setBlockedKey(key);
+      return;
+    }
+    setBlockedKey(null);
+    window.location.href = `/api/workspaces/${ws.id}/export?type=${type}&format=${format}&lang=${outLang}`;
+  }
 
   return (
     <div className="space-y-5">
@@ -164,18 +188,19 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
       <div className="card !p-4">
         <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t("common.export")} — {t("ui.exportHint")}</div>
         <div className="flex flex-wrap gap-2">
-          <a className="btn-secondary text-xs" href={exportHref("plan", "xlsx")}>⬇ {t("exp.plan")} · Excel .xlsx</a>
-          <a className="btn-secondary text-xs" href={exportHref("plan", "csv")}>⬇ {t("exp.plan")} · CSV</a>
-          <a className="btn-secondary text-xs" href={exportHref("plan", "docx")}>⬇ {t("exp.plan")} · Word .docx</a>
-          <a className="btn-secondary text-xs" href={exportHref("plan", "pdf")}>⬇ {t("exp.plan")} · PDF</a>
-          <a className="btn-primary text-xs" href={exportHref("plan", "xml")}>⬇ {t("exp.plan")} · MS Project .xml</a>
-          <a className="btn-secondary text-xs" href={exportHref("craid", "xlsx")}>⬇ CRAID .xlsx</a>
-          <a className="btn-secondary text-xs" href={exportHref("craid", "csv")}>⬇ CRAID .csv</a>
-          <a className="btn-secondary text-xs" href={exportHref("craid", "pdf")}>⬇ CRAID .pdf</a>
-          <a className="btn-secondary text-xs" href={exportHref("report", "pdf")}>⬇ {t("exp.report")} .pdf</a>
-          <a className="btn-secondary text-xs" href={exportHref("json", "json")}>⬇ {t("ui.jsonSchema")} .json</a>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("plan", "xlsx")}>⬇ {t("exp.plan")} · Excel .xlsx</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("plan", "csv")}>⬇ {t("exp.plan")} · CSV</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("plan", "docx")}>⬇ {t("exp.plan")} · Word .docx</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("plan", "pdf")}>⬇ {t("exp.plan")} · PDF</button>
+          <button type="button" className="btn-primary text-xs" onClick={() => download("plan", "xml")}>⬇ {t("exp.plan")} · MS Project .xml</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("craid", "xlsx")}>⬇ CRAID .xlsx</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("craid", "csv")}>⬇ CRAID .csv</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("craid", "pdf")}>⬇ CRAID .pdf</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("report", "pdf")}>⬇ {t("exp.report")} .pdf</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("json", "json")}>⬇ {t("ui.jsonSchema")} .json</button>
           <button type="button" onClick={copyJson} className="btn-secondary text-xs">⧉ {t("ui.copyJson")}</button>
         </div>
+        {blockedKey ? <PlanBlocked messageKey={blockedKey} /> : null}
         {message ? <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-xs text-emerald-800">{message}</p> : null}
       </div>
 

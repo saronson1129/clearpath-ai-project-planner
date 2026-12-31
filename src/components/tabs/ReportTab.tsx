@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
+import { PlanBlocked, fileExportBlockKey, usePlanAccess } from "@/components/PlanNotice";
 import { ProgressBar, Stat, badgeCls, money } from "@/components/ui";
 import type { StatusReport } from "@/lib/report";
 import type { TabProps } from "./types";
@@ -10,6 +11,8 @@ export function ReportTab({ ws }: TabProps) {
   const { t } = useI18n();
   const [report, setReport] = useState<StatusReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [blockedKey, setBlockedKey] = useState<string | null>(null);
+  const access = usePlanAccess();
 
   const lang = ws.outputLanguage || "en";
   const load = useCallback(async () => {
@@ -29,6 +32,16 @@ export function ReportTab({ ws }: TabProps) {
     load();
   }, [load]);
 
+  function download(type: string, format: string) {
+    const key = fileExportBlockKey(access);
+    if (key) {
+      setBlockedKey(key);
+      return;
+    }
+    setBlockedKey(null);
+    window.location.href = `/api/workspaces/${ws.id}/export?type=${type}&format=${format}&lang=${lang}`;
+  }
+
   if (loading && !report) return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
   if (!report) return <p className="text-sm text-slate-500">{t("common.error")}</p>;
 
@@ -45,12 +58,14 @@ export function ReportTab({ ws }: TabProps) {
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={load} className="btn-secondary text-xs">↻ {t("common.loading").replace("...", "")}</button>
-          <a className="btn-secondary text-xs" href={`/api/workspaces/${ws.id}/export?type=report&format=xlsx&lang=${lang}`}>{t("rep.exportXlsx")}</a>
-          <a className="btn-secondary text-xs" href={`/api/workspaces/${ws.id}/export?type=report&format=pdf&lang=${lang}`}>PDF</a>
-          <a className="btn-secondary text-xs" href={`/api/workspaces/${ws.id}/export?type=report&format=csv&lang=${lang}`}>CSV</a>
-          <a className="btn-primary text-xs" href={`/api/workspaces/${ws.id}/export?type=report&format=docx&lang=${lang}`}>{t("rep.exportDocx")}</a>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("report", "xlsx")}>{t("rep.exportXlsx")}</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("report", "pdf")}>PDF</button>
+          <button type="button" className="btn-secondary text-xs" onClick={() => download("report", "csv")}>CSV</button>
+          <button type="button" className="btn-primary text-xs" onClick={() => download("report", "docx")}>{t("rep.exportDocx")}</button>
         </div>
       </div>
+
+      {blockedKey ? <PlanBlocked messageKey={blockedKey} /> : null}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={t("rep.health")} value={healthLabel} tone={healthTone} />
