@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { enforcePlan } from "@/lib/planGuard";
 import { getWorkspace, upsertItem } from "@/lib/store";
+import { canUseToolConnectors } from "@/lib/teamAccess";
+import { getWorkspaceActor, ownerOnlyResponse, workspaceNotFound } from "@/lib/workspaceActor";
 
 type Ctx = { params: Promise<{ id: string; connectionId: string }> };
 
@@ -16,6 +18,9 @@ export async function POST(request: Request, { params }: Ctx) {
   if (!auth.user) return auth.response;
   const user = auth.user;
   const { id, connectionId } = await params;
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (!canUseToolConnectors(actor.role)) return ownerOnlyResponse();
   let body: { action?: string; workspaceName?: string; externalId?: string } = {};
   try {
     body = await request.json();

@@ -6,6 +6,8 @@ import { exportWorkspaceToAsana } from "@/lib/asanaExport";
 import { getAsanaToken } from "@/lib/asanaTokens";
 import { asanaLabelSet } from "@/lib/lexicon/integrations";
 import { getWorkspace, upsertItem } from "@/lib/store";
+import { canUseToolConnectors } from "@/lib/teamAccess";
+import { getWorkspaceActor, ownerOnlyResponse, workspaceNotFound } from "@/lib/workspaceActor";
 import { localizeWorkspace } from "@/lib/translate";
 import { LANGUAGES, uid, type Language } from "@/lib/types";
 
@@ -20,12 +22,16 @@ export async function POST(_request: Request, { params }: Ctx) {
   if (!auth.user) return auth.response;
   const user = auth.user;
 
+  const { id } = await params;
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (!canUseToolConnectors(actor.role)) return ownerOnlyResponse();
+
   const denied = await enforcePlan(user, "tool_export");
   if (denied) return denied;
 
-  const { id } = await params;
   const ws = await getWorkspace(user.id, id);
-  if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+  if (!ws) return workspaceNotFound();
 
   let tokenRecord;
   try {

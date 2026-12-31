@@ -4,6 +4,8 @@ import { enforcePlan } from "@/lib/planGuard";
 import { trelloConfigured } from "@/lib/env";
 import { trelloLabelSet } from "@/lib/lexicon/integrations";
 import { getWorkspace, upsertItem } from "@/lib/store";
+import { canUseToolConnectors } from "@/lib/teamAccess";
+import { getWorkspaceActor, ownerOnlyResponse, workspaceNotFound } from "@/lib/workspaceActor";
 import { localizeWorkspace } from "@/lib/translate";
 import { exportWorkspaceToTrello } from "@/lib/trelloExport";
 import { getTrelloToken } from "@/lib/trelloTokens";
@@ -20,6 +22,11 @@ export async function POST(_request: Request, { params }: Ctx) {
   if (!auth.user) return auth.response;
   const user = auth.user;
 
+  const { id } = await params;
+  const actor = await getWorkspaceActor(user, id);
+  if (!actor) return workspaceNotFound();
+  if (!canUseToolConnectors(actor.role)) return ownerOnlyResponse();
+
   const denied = await enforcePlan(user, "tool_export");
   if (denied) return denied;
 
@@ -33,9 +40,8 @@ export async function POST(_request: Request, { params }: Ctx) {
     );
   }
 
-  const { id } = await params;
   const ws = await getWorkspace(user.id, id);
-  if (!ws) return NextResponse.json({ error: "Workspace not found" }, { status: 404 });
+  if (!ws) return workspaceNotFound();
 
   let tokenRecord;
   try {
