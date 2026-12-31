@@ -218,6 +218,11 @@ export default function PricingPage() {
         })}
       </div>
 
+      <div className="mx-auto max-w-4xl rounded-xl border border-brand-100 bg-brand-50 p-4 text-center text-sm text-brand-800">
+        Need a proposal written for you? <Link href="/proposalpro" className="font-semibold underline">See ProposalPro</Link> — a
+        done-for-you proposal, RFP response, or SOW from $49.
+      </div>
+
       <div className="mx-auto max-w-4xl space-y-2 text-center text-xs text-slate-500">
         {status && !status.stripeConfigured ? (
           <p className="rounded-lg bg-amber-50 p-3 text-amber-900">{t("pri.stripeNoteLive")}</p>

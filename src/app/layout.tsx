@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 
 // Render on each request, so the hosted setup check reads the current environment variables.
 export const dynamic = "force-dynamic";
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const needsSetup = setupRequired();
   return (
@@ -22,6 +21,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Header />
           <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">{needsSetup ? <SetupScreen /> : children}</main>
           <footer className="mx-auto max-w-7xl px-4 pb-8 pt-4 text-center text-xs text-slate-400 sm:px-6">
+            <div className="mb-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-slate-500">
+              <a href="/pricing" className="underline hover:text-brand-700">
+                Pricing
+              </a>
+              <a href="/proposalpro" className="underline hover:text-brand-700">
+                ProposalPro
+              </a>
+              <a href="mailto:clearpathsolutions14@gmail.com" className="underline hover:text-brand-700">
+                clearpathsolutions14@gmail.com
+              </a>
+            </div>
             ClearPath Project Solutions · ClearPath AI Project Planner
           </footer>
         </I18nProvider>

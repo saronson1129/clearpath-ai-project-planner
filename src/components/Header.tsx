@@ -67,6 +67,9 @@ export function Header() {
           <Link href="/pricing" className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
             {t("nav.pricing")}
           </Link>
+          <Link href="/proposalpro" className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+            ProposalPro
+          </Link>
           {plan ? (
             <span className="hidden rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 sm:inline">
               {t("pl.planLabel")}: {t(planKey(plan))}
