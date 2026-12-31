@@ -10,13 +10,19 @@ create extension if not exists "pgcrypto";
 create table if not exists public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   email text,
-  plan text not null default 'trial' check (plan in ('trial', 'pro')),
+  plan text not null default 'trial' check (plan in ('trial', 'starter', 'pro', 'team')),
   status text not null default 'trialing',
   trial_ends_at timestamptz not null default (now() + interval '14 days'),
   stripe_customer_id text,
   stripe_subscription_id text,
   updated_at timestamptz not null default now()
 );
+
+-- Plans: trial, starter, pro, team. Drop the old 2-plan check and add the 4-plan check
+-- so a fresh run and an existing database get the same constraint.
+alter table public.profiles drop constraint if exists profiles_plan_check;
+alter table public.profiles
+  add constraint profiles_plan_check check (plan in ('trial', 'starter', 'pro', 'team'));
 
 -- ---------- Workspaces (one per client or project) ----------
 create table if not exists public.workspaces (
