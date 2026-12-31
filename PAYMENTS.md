@@ -105,7 +105,7 @@ The **Manage billing** button on `/pricing` opens this portal for anyone with a 
 
 In the Stripe dashboard (live mode): **Developers -> Webhooks -> Add endpoint**.
 
-- Endpoint URL: `https://clearpath-ai-project-planner.vercel.app/api/billing/webhook`
+- Endpoint URL: https://clearpath-ai-project-planner.vercel.app/api/billing/webhook
 - Events to select:
   - `checkout.session.completed`
   - `customer.subscription.created`
@@ -133,7 +133,8 @@ What each event does to the profile:
 
 - Shows the current plan and the trial end date.
 - Shows Starter ($19), Pro ($49) and Team ($99) side by side with a short feature list.
-- Each button starts Checkout for that plan.
+- Starter and Pro buttons start Checkout for that plan.
+- The Team card shows a disabled "Coming soon" label and a note, because team seats are not built yet. Flipping `TEAM_CHECKOUT_OPEN` to `true` in `src/app/pricing/page.tsx` turns Checkout on for Team. Existing Team subscribers keep Pro access.
 - If the user is on an active paid plan, the page says to switch plans in Manage billing.
 - If the plan is expired, the page shows: "Your plan is not active. You can view your workspaces. Upgrade to create plans and use exports."
 - Blocked actions in the app show the message inline and a link to `/pricing`.

@@ -22,6 +22,9 @@ const PAID: { key: PaidPlan; priceKey: string; descKey: string; features: string
   { key: "team", priceKey: "pl.teamPrice", descKey: "pl.teamDesc", features: ["pl.teamF1", "pl.teamF2", "pl.teamF3"] },
 ];
 
+// Team seats are not built yet. Set this to true to turn the Team card back into a Checkout button.
+const TEAM_CHECKOUT_OPEN = false;
+
 export default function PricingPage() {
   const { t } = useI18n();
   const [status, setStatus] = useState<BillingStatus | null>(null);
@@ -199,13 +202,22 @@ export default function PricingPage() {
                   </span>
                 ) : null}
                 {!isPaidActive ? (
-                  <button
-                    onClick={() => choosePlan(p.key)}
-                    disabled={busy !== null}
-                    className={`${p.highlight ? "btn-primary" : "btn-secondary"} w-full`}
-                  >
-                    {busy === p.key ? t("pri.processing") : t("pl.choose").replace("{plan}", name)}
-                  </button>
+                  p.key === "team" && !TEAM_CHECKOUT_OPEN ? (
+                    <div className="space-y-1">
+                      <span className="block w-full cursor-not-allowed rounded-lg bg-slate-100 px-3 py-2 text-center text-sm font-semibold text-slate-500">
+                        {t("pl.teamComingSoon")}
+                      </span>
+                      <p className="text-xs text-slate-500">{t("pl.teamComingSoonNote")}</p>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => choosePlan(p.key)}
+                      disabled={busy !== null}
+                      className={`${p.highlight ? "btn-primary" : "btn-secondary"} w-full`}
+                    >
+                      {busy === p.key ? t("pri.processing") : t("pl.choose").replace("{plan}", name)}
+                    </button>
+                  )
                 ) : null}
               </div>
             </div>
