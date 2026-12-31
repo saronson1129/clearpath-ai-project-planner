@@ -11,10 +11,12 @@ import { BudgetTab } from "@/components/tabs/BudgetTab";
 import { ReportTab } from "@/components/tabs/ReportTab";
 import { CommsTab } from "@/components/tabs/CommsTab";
 import { IntegrationsTab } from "@/components/tabs/IntegrationsTab";
+import { TeamTab } from "@/components/tabs/TeamTab";
+import type { WorkspaceAccessInfo } from "@/lib/teamAccess";
 import { localizeWorkspace } from "@/lib/translate";
 import { LANGUAGES, LANGUAGE_NAMES, type Collection, type Language, type Workspace } from "@/lib/types";
 
-type TabKey = "dashboard" | "plan" | "craid" | "budget" | "comms" | "report" | "integrations";
+type TabKey = "dashboard" | "plan" | "craid" | "budget" | "comms" | "report" | "integrations" | "team";
 
 const TABS: { key: TabKey; label: string }[] = [
   { key: "dashboard", label: "ui.tabDashboard" },
@@ -24,6 +26,7 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "comms", label: "ws.tabComms" },
   { key: "report", label: "ws.tabReport" },
   { key: "integrations", label: "ws.tabIntegrations" },
+  { key: "team", label: "team.tabLabel" },
 ];
 
 function applyUpsert(ws: Workspace, collection: Collection, item: Record<string, unknown>): Workspace {
@@ -34,13 +37,18 @@ function applyUpsert(ws: Workspace, collection: Collection, item: Record<string,
   return { ...ws, [collection]: list } as unknown as Workspace;
 }
 
-export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispatch<React.SetStateAction<Workspace | null>> }) {
+export function WorkspaceView({ ws, setWs, access: wsAccess }: { ws: Workspace; setWs: React.Dispatch<React.SetStateAction<Workspace | null>>; access: WorkspaceAccessInfo }) {
   const { t } = useI18n();
   const [tab, setTab] = useState<TabKey>("dashboard");
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [blockedKey, setBlockedKey] = useState<string | null>(null);
   const access = usePlanAccess();
+  const isOwner = wsAccess.role === "owner";
+  // Team members use the owner's Team plan on the server, so their own plan does not block exports.
+  const exportBlockKey = isOwner ? fileExportBlockKey(access) : null;
+  // Team tab: Team owners only. Integrations use the owner's tool accounts: owner only.
+  const tabs = TABS.filter((x) => (x.key === "team" ? wsAccess.canManageTeam : x.key === "integrations" ? isOwner : true));
 
   const outLang: Language = (ws.outputLanguage || "en") as Language;
   const view = useMemo(() => localizeWorkspace(ws, outLang), [ws, outLang]);
@@ -119,7 +127,7 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
 
   async function copyJson() {
     setMessage(null);
-    const key = fileExportBlockKey(access);
+    const key = exportBlockKey;
     if (key) {
       setBlockedKey(key);
       return;
@@ -144,9 +152,9 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
   }
 
   const applyLocal = (collection: Collection, item: Record<string, unknown>) => setWs((prev) => (prev ? applyUpsert(prev, collection, item) : prev));
-  const props = { ws, view, saveItem, patchItem, removeItem, applyLocal, setWorkspace: (next: Workspace) => setWs(next) };
+  const props = { ws, access: wsAccess, view, saveItem, patchItem, removeItem, applyLocal, setWorkspace: (next: Workspace) => setWs(next) };
   function download(type: string, format: string) {
-    const key = fileExportBlockKey(access);
+    const key = exportBlockKey;
     if (key) {
       setBlockedKey(key);
       return;
@@ -167,15 +175,23 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
             {t("dash.client")}: {ws.client} · {t("dash.startDate")}: {ws.startDate} · {ws.currency} · {String(ws.methodology || "waterfall")}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="out-lang">{t("ui.outputLanguage")}</label>
-          <select id="out-lang" className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" value={outLang} onChange={(e) => changeOutputLanguage(e.target.value as Language)}>
-            {LANGUAGES.map((l) => (
-              <option key={l} value={l}>{LANGUAGE_NAMES[l]}</option>
-            ))}
-          </select>
-        </div>
+        {isOwner ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500" htmlFor="out-lang">{t("ui.outputLanguage")}</label>
+            <select id="out-lang" className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" value={outLang} onChange={(e) => changeOutputLanguage(e.target.value as Language)}>
+              {LANGUAGES.map((l) => (
+                <option key={l} value={l}>{LANGUAGE_NAMES[l]}</option>
+              ))}
+            </select>
+          </div>
+        ) : null}
       </div>
+
+      {!isOwner ? (
+        <p className="rounded-lg bg-brand-50 p-3 text-xs text-brand-800">
+          {t("team.memberNote").replace("{email}", wsAccess.ownerEmail || "—")}
+        </p>
+      ) : null}
 
       {ws.brief ? (
         <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
@@ -205,7 +221,7 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
       </div>
 
       <div className="flex flex-wrap gap-1 border-b border-slate-200">
-        {TABS.map((x) => (
+        {tabs.map((x) => (
           <button
             key={x.key}
             onClick={() => setTab(x.key)}
@@ -226,7 +242,8 @@ export function WorkspaceView({ ws, setWs }: { ws: Workspace; setWs: React.Dispa
       {tab === "budget" && <BudgetTab {...props} />}
       {tab === "comms" && <CommsTab {...props} />}
       {tab === "report" && <ReportTab {...props} />}
-      {tab === "integrations" && <IntegrationsTab {...props} />}
+      {tab === "integrations" && isOwner && <IntegrationsTab {...props} />}
+      {tab === "team" && wsAccess.canManageTeam && <TeamTab {...props} />}
     </div>
   );
 }

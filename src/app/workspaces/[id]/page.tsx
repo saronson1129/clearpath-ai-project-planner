@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/I18nProvider";
 import { WorkspaceView } from "@/components/WorkspaceView";
+import type { WorkspaceAccessInfo } from "@/lib/teamAccess";
 import type { Workspace } from "@/lib/types";
 
 export default function WorkspacePage() {
@@ -11,6 +12,7 @@ export default function WorkspacePage() {
   const router = useRouter();
   const { t } = useI18n();
   const [ws, setWs] = useState<Workspace | null>(null);
+  const [access, setAccess] = useState<WorkspaceAccessInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
 
@@ -28,7 +30,10 @@ export default function WorkspacePage() {
           return;
         }
         const data = await res.json();
-        if (active) setWs(data.workspace);
+        if (active) {
+          setWs(data.workspace);
+          setAccess(data.access || { role: "owner", ownerEmail: "", canManageTeam: false });
+        }
       } catch {
         if (active) setNotFound(true);
       } finally {
@@ -41,6 +46,6 @@ export default function WorkspacePage() {
   }, [params.id, router]);
 
   if (loading) return <p className="text-sm text-slate-500">{t("common.loading")}</p>;
-  if (notFound || !ws) return <p className="text-sm text-slate-500">{t("ws.notFound")}</p>;
-  return <WorkspaceView ws={ws} setWs={setWs} />;
+  if (notFound || !ws || !access) return <p className="text-sm text-slate-500">{t("ws.notFound")}</p>;
+  return <WorkspaceView ws={ws} setWs={setWs} access={access} />;
 }
