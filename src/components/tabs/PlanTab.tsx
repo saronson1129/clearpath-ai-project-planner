@@ -12,8 +12,10 @@ import type { TabProps } from "./types";
 const DEP_TYPES: DependencyType[] = ["FS", "SS", "FF", "SF"];
 const DEP_LABEL: Record<DependencyType, string> = { FS: "ui.depFS", SS: "ui.depSS", FF: "ui.depFF", SF: "ui.depSF" };
 
-export function PlanTab({ ws, view, saveItem, patchItem, removeItem, setWorkspace }: TabProps) {
+export function PlanTab({ ws, view, access, saveItem, patchItem, removeItem, setWorkspace }: TabProps) {
   const { t } = useI18n();
+  // Members edit tasks only. Baseline and milestones are owner-only.
+  const isOwner = access.role === "owner";
   const [editing, setEditing] = useState<Task | null>(null);
   const [slipTaskId, setSlipTaskId] = useState<string>("");
   const [slipDays, setSlipDays] = useState<number>(5);
@@ -159,7 +161,11 @@ export function PlanTab({ ws, view, saveItem, patchItem, removeItem, setWorkspac
         </div>
         <div className="card flex flex-col justify-between !p-4">
           <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t("ui.baseline")}</div>
-          <button onClick={saveBaseline} disabled={busy} className="btn-secondary mt-2 !py-1.5 text-xs">{t("ui.setBaseline")}</button>
+          {isOwner ? (
+            <button onClick={saveBaseline} disabled={busy} className="btn-secondary mt-2 !py-1.5 text-xs">{t("ui.setBaseline")}</button>
+          ) : (
+            <span className="mt-2 text-xs text-slate-400">—</span>
+          )}
         </div>
       </div>
       {message ? <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p> : null}
@@ -463,21 +469,23 @@ export function PlanTab({ ws, view, saveItem, patchItem, removeItem, setWorkspac
       {/* Milestones */}
       <section className="space-y-4">
         <h2 className="text-lg font-bold">{t("plan.milestones")} ({ws.milestones.length})</h2>
-        <Collapsible label={t("plan.addMilestone")}>
-          <form onSubmit={addMilestone} className="grid gap-3 sm:grid-cols-4">
-            <div className="sm:col-span-2">
-              <label className="label">{t("common.name")}</label>
-              <input name="name" required className="input" />
-            </div>
-            <div>
-              <label className="label">{t("common.date")}</label>
-              <input name="date" type="date" required className="input" defaultValue={activeFinish || todayIso()} />
-            </div>
-            <div className="flex items-end">
-              <button type="submit" className="btn-primary w-full">{t("common.add")}</button>
-            </div>
-          </form>
-        </Collapsible>
+        {isOwner ? (
+          <Collapsible label={t("plan.addMilestone")}>
+            <form onSubmit={addMilestone} className="grid gap-3 sm:grid-cols-4">
+              <div className="sm:col-span-2">
+                <label className="label">{t("common.name")}</label>
+                <input name="name" required className="input" />
+              </div>
+              <div>
+                <label className="label">{t("common.date")}</label>
+                <input name="date" type="date" required className="input" defaultValue={activeFinish || todayIso()} />
+              </div>
+              <div className="flex items-end">
+                <button type="submit" className="btn-primary w-full">{t("common.add")}</button>
+              </div>
+            </form>
+          </Collapsible>
+        ) : null}
         <div className="table-wrap">
           <table className="tbl">
             <thead>
@@ -497,15 +505,24 @@ export function PlanTab({ ws, view, saveItem, patchItem, removeItem, setWorkspac
                   <td className="font-medium">◆ {view.milestones.find((x) => x.id === m.id)?.name || m.name}</td>
                   <td className="whitespace-nowrap">{m.date}</td>
                   <td>
-                    <select className="input !w-36 !py-1 text-xs" value={m.status} onChange={(e) => patchItem("milestones", m.id, { status: e.target.value })}>
-                      <option value="planned">{t("status.planned")}</option>
-                      <option value="at_risk">{t("status.atRisk")}</option>
-                      <option value="done">{t("status.done")}</option>
-                    </select>
-                    <span className={`badge ml-2 hidden ${badgeCls[m.status] || ""}`}>{m.status}</span>
+                    {isOwner ? (
+                      <select className="input !w-36 !py-1 text-xs" value={m.status} onChange={(e) => patchItem("milestones", m.id, { status: e.target.value })}>
+                        <option value="planned">{t("status.planned")}</option>
+                        <option value="at_risk">{t("status.atRisk")}</option>
+                        <option value="done">{t("status.done")}</option>
+                      </select>
+                    ) : (
+                      <span className={`badge ${badgeCls[m.status] || ""}`}>
+                        {m.status === "planned" ? t("status.planned") : m.status === "at_risk" ? t("status.atRisk") : t("status.done")}
+                      </span>
+                    )}
                   </td>
                   <td>
-                    <button onClick={() => removeItem("milestones", m.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
+                    {isOwner ? (
+                      <button onClick={() => removeItem("milestones", m.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
+                    ) : (
+                      <span className="text-slate-400">—</span>
+                    )}
                   </td>
                 </tr>
               ))}
