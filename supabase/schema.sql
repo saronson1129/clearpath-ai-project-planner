@@ -193,6 +193,26 @@ create table if not exists public.jira_tokens (
 );
 alter table public.jira_tokens enable row level security;
 
+-- ---------- Team workspace members (shared workspaces, server-only) ----------
+-- One row per invited person. A pending invitation has accepted_at = null and member_user_id = null.
+-- When the person signs in with member_email, the server sets member_user_id and accepted_at.
+-- Each workspace includes 5 seats: the owner plus 4 rows in this table (pending or accepted).
+-- Read and written only by the server with the service role key. Row level security is on
+-- and there are no user policies, so browsers cannot read or change any row.
+create table if not exists public.workspace_members (
+  id uuid primary key default gen_random_uuid(),
+  workspace_id text not null references public.workspaces (id) on delete cascade,
+  member_email text not null,
+  member_user_id uuid references auth.users (id) on delete set null,
+  role text not null default 'member' check (role in ('member')),
+  invited_at timestamptz not null default now(),
+  accepted_at timestamptz,
+  unique (workspace_id, member_email)
+);
+create index if not exists workspace_members_workspace_id_idx on public.workspace_members (workspace_id);
+create index if not exists workspace_members_user_id_idx on public.workspace_members (member_user_id);
+alter table public.workspace_members enable row level security;
+
 -- ============================================================
 -- Row Level Security: each user sees and changes only their own rows
 -- ============================================================
