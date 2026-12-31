@@ -27,8 +27,9 @@ const EMPTY_COMM: Omit<CommEntry, "id"> = {
 
 const COMM_TYPES: CommEntry["type"][] = ["email", "meeting", "call", "report", "other"];
 
-export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps) {
+export function CommsTab({ ws, view, access, saveItem, patchItem, removeItem }: TabProps) {
   const { t } = useI18n();
+  const readOnly = access.role !== "owner";
   const [sk, setSk] = useState<Omit<Stakeholder, "id">>({ ...EMPTY_STAKE });
   const [skEdit, setSkEdit] = useState<string | null>(null);
   const [cm, setCm] = useState<Omit<CommEntry, "id">>({ ...EMPTY_COMM });
@@ -59,8 +60,10 @@ export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps
 
   return (
     <div className="space-y-8">
+      {readOnly ? <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">{t("team.editOwnerOnly")}</p> : null}
       <section className="space-y-4">
         <h2 className="text-lg font-bold">{t("com.stakeholders")} ({ws.stakeholders.length})</h2>
+        {!readOnly ? (
         <Collapsible label={skEdit ? `${t("common.edit")}: ${sk.name || sk.role}` : t("com.addStakeholder")} key={`sk-${skEdit ?? "new"}`}>
           <form onSubmit={submitStakeholder} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -103,6 +106,7 @@ export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps
             </div>
           </form>
         </Collapsible>
+        ) : null}
 
         <div className="table-wrap">
           <table className="tbl">
@@ -133,10 +137,14 @@ export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps
                   </td>
                   <td className="max-w-56 text-xs text-slate-500">{s.communication || "—"}</td>
                   <td className="whitespace-nowrap">
-                    <div className="flex gap-1">
-                      <button onClick={() => { const o = originalStake(s.id) || s; setSkEdit(o.id); setSk({ ...o }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn-secondary !px-2 !py-1 text-xs">{t("common.edit")}</button>
-                      <button onClick={() => removeItem("stakeholders", s.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
-                    </div>
+                    {readOnly ? (
+                      <span className="text-slate-400">—</span>
+                    ) : (
+                      <div className="flex gap-1">
+                        <button onClick={() => { const o = originalStake(s.id) || s; setSkEdit(o.id); setSk({ ...o }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn-secondary !px-2 !py-1 text-xs">{t("common.edit")}</button>
+                        <button onClick={() => removeItem("stakeholders", s.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -147,6 +155,7 @@ export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps
 
       <section className="space-y-4">
         <h2 className="text-lg font-bold">{t("com.log")} ({ws.comms.length})</h2>
+        {!readOnly ? (
         <Collapsible label={cmEdit ? `${t("common.edit")}: ${cm.subject}` : t("com.addEntry")} key={`cm-${cmEdit ?? "new"}`}>
           <form onSubmit={submitComm} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div>
@@ -185,6 +194,7 @@ export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps
             </div>
           </form>
         </Collapsible>
+        ) : null}
 
         <div className="table-wrap">
           <table className="tbl">
@@ -213,10 +223,14 @@ export function CommsTab({ ws, view, saveItem, patchItem, removeItem }: TabProps
                     {c.followUp ? <div className="mt-1 text-slate-500"><strong>{t("com.followUp")}:</strong> {c.followUp}</div> : null}
                   </td>
                   <td className="whitespace-nowrap">
-                    <div className="flex gap-1">
-                      <button onClick={() => { const o = originalComm(c.id) || c; setCmEdit(o.id); setCm({ ...o }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn-secondary !px-2 !py-1 text-xs">{t("common.edit")}</button>
-                      <button onClick={() => removeItem("comms", c.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
-                    </div>
+                    {readOnly ? (
+                      <span className="text-slate-400">—</span>
+                    ) : (
+                      <div className="flex gap-1">
+                        <button onClick={() => { const o = originalComm(c.id) || c; setCmEdit(o.id); setCm({ ...o }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="btn-secondary !px-2 !py-1 text-xs">{t("common.edit")}</button>
+                        <button onClick={() => removeItem("comms", c.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

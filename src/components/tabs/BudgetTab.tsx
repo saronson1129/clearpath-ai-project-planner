@@ -6,8 +6,9 @@ import { Collapsible, ProgressBar, Stat, money } from "@/components/ui";
 import type { BudgetItem } from "@/lib/types";
 import type { TabProps } from "./types";
 
-export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
+export function BudgetTab({ ws, access, saveItem, patchItem, removeItem }: TabProps) {
   const { t } = useI18n();
+  const readOnly = access.role !== "owner";
   const cur = ws.currency;
   const [form, setForm] = useState({ category: "Delivery", description: "", planned: 0, actual: 0 });
 
@@ -40,6 +41,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
 
   return (
     <div className="space-y-6">
+      {readOnly ? <p className="rounded-lg bg-slate-100 p-3 text-xs text-slate-600">{t("team.editOwnerOnly")}</p> : null}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label={t("bud.planned")} value={money(totals.planned, cur)} />
         <Stat label={t("bud.actual")} value={money(totals.actual, cur)} tone={over ? "bad" : "default"} />
@@ -80,6 +82,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
 
       <section className="space-y-3">
         <h2 className="text-lg font-bold">{t("bud.title")} ({ws.budget.length})</h2>
+        {!readOnly ? (
         <Collapsible label={t("bud.add")}>
           <form onSubmit={add} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <div>
@@ -106,6 +109,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
             </div>
           </form>
         </Collapsible>
+        ) : null}
 
         <div className="table-wrap">
           <table className="tbl">
@@ -129,6 +133,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
                   <tr key={b.id}>
                     <td className="whitespace-nowrap">
                       <input
+                        disabled={readOnly}
                         className="input !w-28 !py-1 text-xs"
                         defaultValue={b.category}
                         key={`cat-${b.id}-${b.category}`}
@@ -137,6 +142,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
                     </td>
                     <td className="min-w-56">
                       <input
+                        disabled={readOnly}
                         className="input !py-1 text-sm"
                         defaultValue={b.description}
                         key={`desc-${b.id}-${b.description}`}
@@ -146,6 +152,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
                     <td className="text-right">
                       <input
                         type="number"
+                        disabled={readOnly}
                         className="input !w-28 !py-1 text-right text-sm"
                         defaultValue={b.planned}
                         key={`pl-${b.id}-${b.planned}`}
@@ -155,6 +162,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
                     <td className="text-right">
                       <input
                         type="number"
+                        disabled={readOnly}
                         className="input !w-28 !py-1 text-right text-sm"
                         defaultValue={b.actual}
                         key={`ac-${b.id}-${b.actual}`}
@@ -165,7 +173,7 @@ export function BudgetTab({ ws, saveItem, patchItem, removeItem }: TabProps) {
                       {money(diff, cur)}
                     </td>
                     <td>
-                      <button onClick={() => removeItem("budget", b.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>
+                      {readOnly ? <span className="text-slate-400">—</span> : <button onClick={() => removeItem("budget", b.id)} className="btn-danger !px-2 !py-1 text-xs">{t("common.delete")}</button>}
                     </td>
                   </tr>
                 );
