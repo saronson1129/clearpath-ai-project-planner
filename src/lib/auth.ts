@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { DEMO_USER_ID, setupRequired, supabaseConfigured } from "./env";
 import { createSupabaseServerClient } from "./supabase/server";
+import { acceptPendingInvites } from "./workspaceMembers";
 
 export type CurrentUser = { id: string; email: string; isDemo: boolean };
 
@@ -39,5 +40,13 @@ export async function requireUser(): Promise<AuthResult> {
   if (setupRequired()) return { response: setupRequiredResponse() };
   const user = await getCurrentUser();
   if (!user) return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  // A pending team invitation becomes active when the person signs in with that email.
+  if (!user.isDemo) {
+    try {
+      await acceptPendingInvites(user.id, user.email);
+    } catch (e) {
+      console.warn("acceptPendingInvites failed", e instanceof Error ? e.message : e);
+    }
+  }
   return { user };
 }

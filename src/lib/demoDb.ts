@@ -43,6 +43,16 @@ export type DemoJiraToken = {
   connectedAt: string;
 };
 
+export type DemoWorkspaceMember = {
+  id: string;
+  workspaceId: string;
+  email: string;
+  userId?: string | null;
+  role?: string;
+  invitedAt: string;
+  acceptedAt?: string | null;
+};
+
 export type DemoDB = {
   workspaces: Workspace[];
   profiles: Record<string, DemoProfile>;
@@ -54,6 +64,8 @@ export type DemoDB = {
   asanaTokens?: Record<string, DemoAsanaToken>;
   /** Local demo only: per-user Jira connections. Hosted mode uses the Supabase table jira_tokens. */
   jiraTokens?: Record<string, DemoJiraToken>;
+  /** Local demo only: team seats for shared workspaces. Hosted mode uses the Supabase table workspace_members. */
+  workspaceMembers?: DemoWorkspaceMember[];
 };
 
 const DATA_DIR = path.join(process.cwd(), ".data");
@@ -76,9 +88,10 @@ export function readDemoDb(): DemoDB {
       mondayTokens: parsed.mondayTokens || {},
       asanaTokens: parsed.asanaTokens || {},
       jiraTokens: parsed.jiraTokens || {},
+      workspaceMembers: parsed.workspaceMembers || [],
     };
   } catch {
-    return { workspaces: [], profiles: {}, trelloTokens: {}, mondayTokens: {}, asanaTokens: {}, jiraTokens: {} };
+    return { workspaces: [], profiles: {}, trelloTokens: {}, mondayTokens: {}, asanaTokens: {}, jiraTokens: {}, workspaceMembers: [] };
   }
 }
 
