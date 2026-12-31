@@ -1,11 +1,27 @@
+import { createClient } from "@supabase/supabase-js";
 import { DEMO_USER_ID, supabaseConfigured } from "./env";
 import { readDemoDb, writeDemoDb, type DemoDB, type DemoProfile } from "./demoDb";
+import { serviceKey } from "./serviceDb";
 import { scheduleWorkspace, setBaseline } from "./schedule";
 import { createSupabaseServerClient } from "./supabase/server";
 import { normalizeDependency, normalizeWorkspace, TOOL_PROVIDERS, uid } from "./types";
 import type { Collection, DependencyType, Language, Methodology, ProjectCalendar, Task, Workspace } from "./types";
 
 export type Profile = DemoProfile;
+
+/** Owner id plus whether to use the service role (member access on a shared workspace). */
+export type StoreAccess = { ownerId: string; admin: boolean };
+
+type DbClient = Awaited<ReturnType<typeof createSupabaseServerClient>>;
+
+async function dataClient(admin: boolean): Promise<DbClient> {
+  if (!admin) return createSupabaseServerClient();
+  const key = serviceKey();
+  if (!key) throw new Error("SUPABASE_SERVICE_ROLE_KEY is missing. Shared workspaces need this key on the server.");
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  }) as unknown as DbClient;
+}
 
 const TABLES: Record<Collection, string> = {
   tasks: "tasks",
@@ -190,14 +206,42 @@ export async function listWorkspaces(userId: string): Promise<Workspace[]> {
   return rows.map((r) => assembleWorkspace(r, byCol));
 }
 
-export async function getWorkspace(userId: string, id: string): Promise<Workspace | null> {
+/** Load workspaces by id (owner or member). Member access uses the service role. */
+export async function listWorkspacesByIds(workspaceIds: string[]): Promise<Workspace[]> {
+  if (!workspaceIds.length) return [];
   if (!supabaseConfigured()) {
     const db = readDemoDb();
-    const ws = db.workspaces.find((w) => w.id === id && w.ownerId === userId);
+    const ids = new Set(workspaceIds);
+    return db.workspaces
+      .filter((w) => ids.has(w.id))
+      .map((w) => normalizeWorkspace(w))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  const supabase = await dataClient(true);
+  const { data, error } = await supabase.from("workspaces").select("*").in("id", workspaceIds).order("created_at", { ascending: false });
+  if (error) throw error;
+  const rows = data || [];
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const children = await Promise.all(
+    (Object.keys(TABLES) as Collection[]).map(async (c) => {
+      const { data: child } = await supabase.from(TABLES[c]).select("*").in("workspace_id", ids);
+      return [c, child || []] as const;
+    }),
+  );
+  const byCol = Object.fromEntries(children) as Record<Collection, Row[]>;
+  return rows.map((r) => assembleWorkspace(r, byCol));
+}
+
+/** Owner or member read of one workspace. Always filters by workspace id and owner id. */
+export async function getWorkspaceForActor(access: StoreAccess, id: string): Promise<Workspace | null> {
+  if (!supabaseConfigured()) {
+    const db = readDemoDb();
+    const ws = db.workspaces.find((w) => w.id === id && w.ownerId === access.ownerId);
     return ws ? normalizeWorkspace(ws) : null;
   }
-  const supabase = await createSupabaseServerClient();
-  const { data: row, error } = await supabase.from("workspaces").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
+  const supabase = await dataClient(access.admin);
+  const { data: row, error } = await supabase.from("workspaces").select("*").eq("id", id).eq("user_id", access.ownerId).maybeSingle();
   if (error) throw error;
   if (!row) return null;
   const children = await Promise.all(
@@ -207,6 +251,10 @@ export async function getWorkspace(userId: string, id: string): Promise<Workspac
     }),
   );
   return assembleWorkspace(row, Object.fromEntries(children) as Record<Collection, Row[]>);
+}
+
+export async function getWorkspace(userId: string, id: string): Promise<Workspace | null> {
+  return getWorkspaceForActor({ ownerId: userId, admin: false }, id);
 }
 
 export async function createWorkspace(wsInput: Workspace): Promise<Workspace> {
@@ -282,11 +330,12 @@ export async function deleteWorkspace(userId: string, id: string): Promise<boole
 
 /* ---------------- Child items ---------------- */
 
-export async function upsertItem(userId: string, wsId: string, collection: Collection, item: Row): Promise<Row | null> {
+/** Owner or member upsert of one child item. Member writes keep user_id = owner id. */
+export async function upsertItemForActor(access: StoreAccess, wsId: string, collection: Collection, item: Row): Promise<Row | null> {
   const withId: Row = { ...item, id: (item.id as string) || uid(collection.slice(0, 3)) };
   if (!supabaseConfigured()) {
     const db = readDemoDb();
-    const ws = db.workspaces.find((w) => w.id === wsId && w.ownerId === userId);
+    const ws = db.workspaces.find((w) => w.id === wsId && w.ownerId === access.ownerId);
     if (!ws) return null;
     const holder = ws as unknown as Record<string, Row[]>;
     const list = holder[collection] || [];
@@ -297,38 +346,52 @@ export async function upsertItem(userId: string, wsId: string, collection: Colle
     writeDemoDb(db);
     return withId;
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = await dataClient(access.admin);
   const { data, error } = await supabase
     .from(TABLES[collection])
-    .upsert(itemToRow(collection, withId, wsId, userId))
+    .upsert(itemToRow(collection, withId, wsId, access.ownerId))
     .select()
     .single();
   if (error) throw error;
   return rowToItem(collection, data);
 }
 
-export async function deleteItem(userId: string, wsId: string, collection: Collection, itemId: string): Promise<boolean> {
+export async function upsertItem(userId: string, wsId: string, collection: Collection, item: Row): Promise<Row | null> {
+  return upsertItemForActor({ ownerId: userId, admin: false }, wsId, collection, item);
+}
+
+export async function deleteItemForActor(access: StoreAccess, wsId: string, collection: Collection, itemId: string): Promise<boolean> {
   if (!supabaseConfigured()) {
     const db = readDemoDb();
-    const ws = db.workspaces.find((w) => w.id === wsId && w.ownerId === userId);
+    const ws = db.workspaces.find((w) => w.id === wsId && w.ownerId === access.ownerId);
     if (!ws) return false;
     const holder = ws as unknown as Record<string, Row[]>;
     holder[collection] = (holder[collection] || []).filter((x) => x.id !== itemId);
     writeDemoDb(db);
     return true;
   }
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from(TABLES[collection]).delete().eq("id", itemId).eq("workspace_id", wsId).eq("user_id", userId);
+  const supabase = await dataClient(access.admin);
+  const { data, error } = await supabase
+    .from(TABLES[collection])
+    .delete()
+    .eq("id", itemId)
+    .eq("workspace_id", wsId)
+    .eq("user_id", access.ownerId)
+    .select("id");
   if (error) throw error;
-  return true;
+  return (data || []).length > 0;
+}
+
+export async function deleteItem(userId: string, wsId: string, collection: Collection, itemId: string): Promise<boolean> {
+  return deleteItemForActor({ ownerId: userId, admin: false }, wsId, collection, itemId);
 }
 
 /**
  * Recalculate the schedule with the engine and save changed task dates, milestone dates
  * and schedule variance. Called after every task, dependency or calendar change.
  */
-export async function recalcWorkspace(userId: string, wsId: string): Promise<Workspace | null> {
-  const ws = await getWorkspace(userId, wsId);
+export async function recalcWorkspaceForActor(access: StoreAccess, wsId: string): Promise<Workspace | null> {
+  const ws = await getWorkspaceForActor(access, wsId);
   if (!ws) return null;
   const { workspace: next } = scheduleWorkspace(ws);
 
@@ -342,22 +405,26 @@ export async function recalcWorkspace(userId: string, wsId: string): Promise<Wor
 
   if (!supabaseConfigured()) {
     const db = readDemoDb();
-    const idx = db.workspaces.findIndex((w) => w.id === wsId && w.ownerId === userId);
+    const idx = db.workspaces.findIndex((w) => w.id === wsId && w.ownerId === access.ownerId);
     if (idx < 0) return null;
     db.workspaces[idx] = next;
     writeDemoDb(db);
     return next;
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = await dataClient(access.admin);
   for (const t of changedTasks) {
-    const { error } = await supabase.from("tasks").upsert(itemToRow("tasks", t as unknown as Row, wsId, userId));
+    const { error } = await supabase.from("tasks").upsert(itemToRow("tasks", t as unknown as Row, wsId, access.ownerId));
     if (error) throw error;
   }
   for (const m of changedMilestones) {
-    const { error } = await supabase.from("milestones").upsert(itemToRow("milestones", m as unknown as Row, wsId, userId));
+    const { error } = await supabase.from("milestones").upsert(itemToRow("milestones", m as unknown as Row, wsId, access.ownerId));
     if (error) throw error;
   }
   return next;
+}
+
+export async function recalcWorkspace(userId: string, wsId: string): Promise<Workspace | null> {
+  return recalcWorkspaceForActor({ ownerId: userId, admin: false }, wsId);
 }
 
 /** Save the current schedule dates as the project baseline. */
