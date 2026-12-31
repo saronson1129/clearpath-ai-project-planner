@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useI18n } from "@/components/I18nProvider";
 import { badgeCls } from "@/components/ui";
+import { planErrorKey } from "@/components/PlanNotice";
 import type { TabProps } from "./types";
 
 type JiraStatus = {
@@ -16,7 +17,7 @@ type JiraStatus = {
 
 type JiraProject = { key: string; name: string };
 
-type Notice = { kind: "ok" | "error"; text: string; url?: string; url2?: string };
+type Notice = { kind: "ok" | "error"; text: string; url?: string; url2?: string; pricing?: boolean };
 
 /**
  * Jira Cloud connector card. Each user connects their own Jira site with the
@@ -110,7 +111,10 @@ export function JiraIntegrationCard({ ws, applyLocal }: Pick<TabProps, "ws" | "a
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.code === "invalid_site") {
+        const planKey = planErrorKey(data.code, data.plan);
+        if (planKey) {
+          setNotice({ kind: "error", text: t(planKey), pricing: true });
+        } else if (data.code === "invalid_site") {
           setNotice({ kind: "error", text: t("int.jiraInvalidSite") });
         } else if (data.code === "invalid_email") {
           setNotice({ kind: "error", text: t("int.jiraInvalidEmail") });
@@ -181,7 +185,10 @@ export function JiraIntegrationCard({ ws, applyLocal }: Pick<TabProps, "ws" | "a
       });
       const data = await res.json();
       if (!res.ok) {
-        if (data.code === "not_connected") {
+        const planKey = planErrorKey(data.code, data.plan);
+        if (planKey) {
+          setNotice({ kind: "error", text: t(planKey), pricing: true });
+        } else if (data.code === "not_connected") {
           setJira((prev) => (prev ? { ...prev, connected: false, displayName: null } : prev));
           setNotice({ kind: "error", text: t("int.jiraExportNotConnected") });
         } else if (data.code === "invalid_token") {
@@ -335,6 +342,14 @@ export function JiraIntegrationCard({ ws, applyLocal }: Pick<TabProps, "ws" | "a
       {notice ? (
         <p className={`rounded-lg p-2 text-xs ${notice.kind === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
           {notice.text}
+          {notice.pricing ? (
+            <>
+              {" "}
+              <a href="/pricing" className="font-semibold underline">
+                {t("pl.viewPlans")}
+              </a>
+            </>
+          ) : null}
           {notice.url ? (
             <>
               {" "}
