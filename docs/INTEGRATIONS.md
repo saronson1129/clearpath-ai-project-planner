@@ -1,7 +1,7 @@
 # ClearPath AI Project Planner - Tool integrations
 
-Trello, Monday and Asana are live connectors. A user connects their own account and exports a plan as a new board or project.
-Jira is still a placeholder. Its buttons only save a connection record and make no external calls.
+Trello, Monday, Asana and Jira are live connectors. A user connects their own account and exports a plan as a new board, project or set of issues.
+There are no placeholder tools.
 
 ## 1. Set up the shared Trello API key (one time, admin)
 
@@ -21,15 +21,16 @@ Never put a real key in the repository or in `.env.example`.
 If `TRELLO_API_KEY` is empty, the workspace **Integrations** tab shows "Trello is not set up yet" and the Connect button is disabled.
 The rest of the app keeps working.
 
-Monday and Asana need no shared app key. Each user pastes their own token (see sections 5 and 7).
+Monday, Asana and Jira need no shared app key. Each user enters their own token (see sections 5, 7 and 9).
 
-## 2. Database tables for tool tokens (one time)
+## 2. Database tables for tool connections (one time)
 
-User tokens are stored on the server in three Supabase tables, one row per user:
+User connections are stored on the server in four Supabase tables, one row per user:
 
 - `public.trello_tokens`: the Trello access token, member id and username.
 - `public.monday_tokens`: the Monday API token, Monday user id and user name.
 - `public.asana_tokens`: the Asana personal access token, Asana user gid and user name.
+- `public.jira_tokens`: the Jira site URL, email, API token, Jira account id and display name.
 
 The app uses `SUPABASE_SERVICE_ROLE_KEY` to read and write these tables. Row level security is on and there are no user
 policies, so a browser cannot read any token. A user only ever gets their own connection status, never a token.
@@ -40,6 +41,7 @@ It is safe to run again. It adds:
 - the table `public.trello_tokens` (with row level security on and no user policies),
 - the table `public.monday_tokens` (with row level security on and no user policies),
 - the table `public.asana_tokens` (with row level security on and no user policies),
+- the table `public.jira_tokens` (with row level security on and no user policies),
 - the optional task columns `priority` and `subtasks` (used for Trello labels and checklists, and Monday priority and subtasks).
 
 `SUPABASE_SERVICE_ROLE_KEY` is already needed for Stripe webhooks. Add it in Vercel if it is missing.
@@ -169,7 +171,59 @@ If the token is rejected, ClearPath shows a clear error and does not save it.
    (workspace, project, section or task).
    The export creates a new project each time, so you can export again after edits.
 
-## 9. Files involved
+## 9. How a user connects Jira
+
+Each user connects their own Jira Cloud site with their own email and API token. There is no shared app key.
+ClearPath sends the Jira Cloud REST API v3 Basic auth header: Authorization: Basic base64(email:apiToken).
+
+How to get an API token:
+
+1. Sign in to your Atlassian account and open https://id.atlassian.com/manage-profile/security/api-tokens.
+2. Click **Create API token**, give it a name (for example "ClearPath") and copy the token.
+3. In ClearPath, open a project -> **Integrations** -> **Jira** card.
+4. Fill in the three fields:
+   - **Jira site URL**: for example `https://yourteam.atlassian.net`. It must start with `https://` and end with
+     `.atlassian.net`. A trailing slash is removed.
+   - **Email**: the email address of your Atlassian account.
+   - **API token**: paste the token here (it is a password field).
+5. Click **Connect Jira**. ClearPath checks the site URL, then checks the email and token with Jira
+   (`GET /rest/api/3/myself`) and saves them for this user on the server.
+6. The card shows **Connected as &lt;display name&gt; on &lt;host&gt;**. To remove access, click **Disconnect Jira**.
+   The saved connection is deleted.
+
+If the site URL is not valid or Jira rejects the email or token, ClearPath shows a clear error and does not save it.
+
+## 10. Choose a Jira project and export a plan
+
+1. After you connect Jira, the Jira card loads your projects (`GET /rest/api/3/project/search`) and shows a
+   **Jira project** list with the project key and name. The first project is selected. Choose the project you want.
+   If the account has no Jira project, the card shows a clear message.
+2. Click **Export to Jira**. ClearPath sends one issue per task, in plan order.
+3. Before the first issue, ClearPath reads the project (`GET /rest/api/3/project/<KEY>`) and looks for the issue type
+   named **Task**. If the project has no Task issue type, the export stops with a clear message that lists the issue
+   types the project does have.
+4. Each issue (`POST /rest/api/3/issue`) has:
+   - project key,
+   - summary = the task name,
+   - description as an Atlassian Document Format (ADF) document: one paragraph each for owner, duration, start,
+     finish, deliverable, priority and notes, and a bullet list for the subtasks checklist (only fields with a value),
+   - issue type **Task**,
+   - labels: `clearpath`, then `phase-<phase name>` (lowercased, spaces replaced by hyphens, for example
+     `phase-design`), then the priority word lowercased (`low`, `medium`, `high` or `critical`) when the task has one,
+   - `duedate` (YYYY-MM-DD) from the task finish date when the task has one.
+   No assignee is set, because ClearPath does not have the Jira account ids of the plan owners.
+5. Description labels, priority words and the subtasks heading follow the project output language
+   (English, Spanish, French, German, Portuguese or Italian).
+6. The page shows "The Jira issues are ready." with an **Open project in Jira** link
+   (`https://<host>/jira/software/projects/<KEY>/boards`) and an **Open first issue in Jira** link
+   (`https://<host>/browse/<first issue key>`). The project key and the project link are saved on the workspace
+   connection record and shown after a reload.
+7. Clear error messages appear when the user is not connected, the token is rejected (401), the rate limit is hit
+   (429, retried up to 3 times), or Jira rejects an issue type or a field. The message names the failing step
+   (myself, projects, issue type or issue) and includes Jira's own message text.
+   The export creates new issues each time, so you can export again after edits.
+
+## 11. Files involved
 
 - `src/lib/trello.ts`: authorize URL and app name.
 - `src/lib/trelloMapping.ts`: pure plan-to-board mapping (lists, cards, descriptions, due dates, labels, checklists).
@@ -184,15 +238,24 @@ If the token is rejected, ClearPath shows a clear error and does not save it.
 - `src/lib/asanaApi.ts`: Asana REST API calls (server only).
 - `src/lib/asanaExport.ts`: creates the project, sections and tasks on Asana, and adds each task to its section.
 - `src/lib/asanaTokens.ts`: saves, reads and deletes the per-user Asana token (Supabase service role or local demo file).
+- `src/lib/jiraMapping.ts`: pure plan-to-issue mapping (ADF description, labels, duedate, payload, site URL check, auth header).
+- `src/lib/jiraApi.ts`: Jira Cloud REST API v3 calls (server only) and step-named errors.
+- `src/lib/jiraExport.ts`: finds the Task issue type and creates the issues on Jira.
+- `src/lib/jiraTokens.ts`: saves, reads and deletes the per-user Jira connection (Supabase service role or local demo file).
 - `src/app/api/integrations/trello/*`: status, connect, disconnect routes and the callback page.
 - `src/app/api/integrations/monday/*`: status, connect and disconnect routes.
 - `src/app/api/integrations/asana/*`: status, connect and disconnect routes.
+- `src/app/api/integrations/jira/*`: status, connect, disconnect and projects routes.
 - `src/app/api/workspaces/[id]/integrations/trello/export/route.ts`: Trello export endpoint.
 - `src/app/api/workspaces/[id]/integrations/monday/export/route.ts`: Monday export endpoint.
 - `src/app/api/workspaces/[id]/integrations/asana/export/route.ts`: Asana export endpoint.
-- `src/components/tabs/IntegrationsTab.tsx`: Connect, Disconnect and Export UI.
-- `src/lib/lexicon/integrations.ts`: Trello and Monday UI and export labels in six languages (re-exports Asana labels).
+- `src/app/api/workspaces/[id]/integrations/jira/export/route.ts`: Jira export endpoint.
+- `src/components/tabs/IntegrationsTab.tsx`: Trello, Monday and Asana cards (and the Jira card import).
+- `src/components/tabs/JiraIntegrationCard.tsx`: Jira card (Connect, project list, Export, Disconnect).
+- `src/lib/lexicon/integrations.ts`: Trello and Monday UI and export labels in six languages (re-exports Asana and Jira labels).
 - `src/lib/lexicon/asana.ts`: Asana UI and export labels in six languages.
+- `src/lib/lexicon/jira.ts`: Jira UI, export labels and the Integrations tab subtitle in six languages.
 - `src/lib/trelloMapping.test.ts`: tests for the pure Trello mapping code.
 - `src/lib/mondayMapping.test.ts`: tests for the pure Monday mapping code and requests.
 - `src/lib/asanaMapping.test.ts`: tests for the pure Asana mapping code and requests.
+- `src/lib/jiraMapping.test.ts`: tests for the pure Jira mapping code and requests.
