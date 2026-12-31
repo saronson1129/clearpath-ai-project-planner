@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useI18n } from "@/components/I18nProvider";
 import { badgeCls } from "@/components/ui";
+import { planErrorKey } from "@/components/PlanNotice";
 import type { ToolProvider } from "@/lib/types";
 import type { TabProps } from "./types";
 import { JiraIntegrationCard } from "./JiraIntegrationCard";
@@ -36,7 +37,7 @@ type AsanaStatus = {
   storageError?: string | null;
 };
 
-type Notice = { kind: "ok" | "error"; text: string; url?: string };
+type Notice = { kind: "ok" | "error"; text: string; url?: string; pricing?: boolean };
 
 export function IntegrationsTab({ ws, applyLocal }: TabProps) {
   const { t } = useI18n();
@@ -139,7 +140,10 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
       const res = await fetch(`/api/workspaces/${ws.id}/integrations/trello/export`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        if (data.code === "not_connected") {
+        const planKey = planErrorKey(data.code, data.plan);
+        if (planKey) {
+          setTrelloNotice({ kind: "error", text: t(planKey), pricing: true });
+        } else if (data.code === "not_connected") {
           setTrello((prev) => (prev ? { ...prev, connected: false, username: null } : prev));
           setTrelloNotice({ kind: "error", text: t("int.trelloExportNotConnected") });
         } else if (data.code === "trello_not_configured") {
@@ -176,10 +180,15 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setMondayNotice({
-          kind: "error",
-          text: data.code === "invalid_token" ? t("int.mondayInvalidToken") : t("int.mondayConnectError"),
-        });
+        const planKey = planErrorKey(data.code, data.plan);
+        setMondayNotice(
+          planKey
+            ? { kind: "error", text: t(planKey), pricing: true }
+            : {
+                kind: "error",
+                text: data.code === "invalid_token" ? t("int.mondayInvalidToken") : t("int.mondayConnectError"),
+              },
+        );
         return;
       }
       const name = typeof data.name === "string" ? data.name : "";
@@ -224,7 +233,10 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
       const res = await fetch(`/api/workspaces/${ws.id}/integrations/monday/export`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        if (data.code === "not_connected") {
+        const planKey = planErrorKey(data.code, data.plan);
+        if (planKey) {
+          setMondayNotice({ kind: "error", text: t(planKey), pricing: true });
+        } else if (data.code === "not_connected") {
           setMonday((prev) => (prev ? { ...prev, connected: false, userName: null } : prev));
           setMondayNotice({ kind: "error", text: t("int.mondayExportNotConnected") });
         } else if (data.code === "invalid_token") {
@@ -261,10 +273,15 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
       });
       const data = await res.json();
       if (!res.ok) {
-        setAsanaNotice({
-          kind: "error",
-          text: data.code === "invalid_token" ? t("int.asanaInvalidToken") : t("int.asanaConnectError"),
-        });
+        const planKey = planErrorKey(data.code, data.plan);
+        setAsanaNotice(
+          planKey
+            ? { kind: "error", text: t(planKey), pricing: true }
+            : {
+                kind: "error",
+                text: data.code === "invalid_token" ? t("int.asanaInvalidToken") : t("int.asanaConnectError"),
+              },
+        );
         return;
       }
       const name = typeof data.name === "string" ? data.name : "";
@@ -309,7 +326,10 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
       const res = await fetch(`/api/workspaces/${ws.id}/integrations/asana/export`, { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        if (data.code === "not_connected") {
+        const planKey = planErrorKey(data.code, data.plan);
+        if (planKey) {
+          setAsanaNotice({ kind: "error", text: t(planKey), pricing: true });
+        } else if (data.code === "not_connected") {
           setAsana((prev) => (prev ? { ...prev, connected: false, userName: null } : prev));
           setAsanaNotice({ kind: "error", text: t("int.asanaExportNotConnected") });
         } else if (data.code === "invalid_token") {
@@ -403,6 +423,14 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
           {trelloNotice ? (
             <p className={`rounded-lg p-2 text-xs ${trelloNotice.kind === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
               {trelloNotice.text}
+              {trelloNotice.pricing ? (
+                <>
+                  {" "}
+                  <a href="/pricing" className="font-semibold underline">
+                    {t("pl.viewPlans")}
+                  </a>
+                </>
+              ) : null}
               {trelloNotice.url ? (
                 <>
                   {" "}
@@ -483,6 +511,14 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
           {mondayNotice ? (
             <p className={`rounded-lg p-2 text-xs ${mondayNotice.kind === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
               {mondayNotice.text}
+              {mondayNotice.pricing ? (
+                <>
+                  {" "}
+                  <a href="/pricing" className="font-semibold underline">
+                    {t("pl.viewPlans")}
+                  </a>
+                </>
+              ) : null}
               {mondayNotice.url ? (
                 <>
                   {" "}
@@ -563,6 +599,14 @@ export function IntegrationsTab({ ws, applyLocal }: TabProps) {
           {asanaNotice ? (
             <p className={`rounded-lg p-2 text-xs ${asanaNotice.kind === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700"}`}>
               {asanaNotice.text}
+              {asanaNotice.pricing ? (
+                <>
+                  {" "}
+                  <a href="/pricing" className="font-semibold underline">
+                    {t("pl.viewPlans")}
+                  </a>
+                </>
+              ) : null}
               {asanaNotice.url ? (
                 <>
                   {" "}
