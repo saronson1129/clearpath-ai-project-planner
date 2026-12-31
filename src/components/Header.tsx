@@ -12,6 +12,7 @@ export function Header() {
   const { locale, setLocale, t } = useI18n();
   const router = useRouter();
   const [email, setEmail] = useState<string | null>(null);
+  const [plan, setPlan] = useState<string | null>(null);
 
   useEffect(() => {
     if (!supabaseOn) return;
@@ -20,6 +21,28 @@ export function Header() {
       supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? null));
     });
   }, []);
+
+  useEffect(() => {
+    if (!supabaseOn) return;
+    let live = true;
+    fetch("/api/billing/status", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const p = data?.profile?.plan;
+        if (live && typeof p === "string") setPlan(p);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  function planKey(p: string): string {
+    if (p === "starter") return "pl.planStarter";
+    if (p === "pro") return "pl.planPro";
+    if (p === "team") return "pl.planTeam";
+    return "pl.planTrial";
+  }
 
   async function signOut() {
     if (supabaseOn) {
@@ -44,6 +67,11 @@ export function Header() {
           <Link href="/pricing" className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
             {t("nav.pricing")}
           </Link>
+          {plan ? (
+            <span className="hidden rounded-lg bg-brand-50 px-2 py-1 text-xs font-medium text-brand-700 sm:inline">
+              {t("pl.planLabel")}: {t(planKey(plan))}
+            </span>
+          ) : null}
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <label className="sr-only" htmlFor="lang-select">{t("lang.label")}</label>
