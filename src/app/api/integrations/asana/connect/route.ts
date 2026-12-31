@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { AsanaApiError, getAsanaMe } from "@/lib/asanaApi";
 import { saveAsanaToken } from "@/lib/asanaTokens";
 
@@ -11,6 +12,8 @@ import { saveAsanaToken } from "@/lib/asanaTokens";
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
+  const denied = await enforcePlan(auth.user, "tool_connect");
+  if (denied) return denied;
 
   let body: { token?: unknown } = {};
   try {

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { trelloConfigured } from "@/lib/env";
 import { trelloLabelSet } from "@/lib/lexicon/integrations";
 import { getWorkspace, upsertItem } from "@/lib/store";
@@ -18,6 +19,9 @@ export async function POST(_request: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
   const user = auth.user;
+
+  const denied = await enforcePlan(user, "tool_export");
+  if (denied) return denied;
 
   if (!trelloConfigured()) {
     return NextResponse.json(

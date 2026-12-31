@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { JiraApiError } from "@/lib/jiraApi";
 import { exportWorkspaceToJira } from "@/lib/jiraExport";
 import { getJiraToken } from "@/lib/jiraTokens";
@@ -20,6 +21,9 @@ export async function POST(request: Request, { params }: Ctx) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
   const user = auth.user;
+
+  const denied = await enforcePlan(user, "tool_export");
+  if (denied) return denied;
 
   const { id } = await params;
   const ws = await getWorkspace(user.id, id);

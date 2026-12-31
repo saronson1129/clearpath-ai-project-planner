@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { getMondayMe, MondayApiError } from "@/lib/mondayApi";
 import { saveMondayToken } from "@/lib/mondayTokens";
 
@@ -11,6 +12,8 @@ import { saveMondayToken } from "@/lib/mondayTokens";
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
+  const denied = await enforcePlan(auth.user, "tool_connect");
+  if (denied) return denied;
 
   let body: { token?: unknown } = {};
   try {

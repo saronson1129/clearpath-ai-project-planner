@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { trelloConfigured } from "@/lib/env";
 import { getTrelloMember } from "@/lib/trelloApi";
 import { saveTrelloToken } from "@/lib/trelloTokens";
@@ -12,6 +13,8 @@ import { saveTrelloToken } from "@/lib/trelloTokens";
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
+  const denied = await enforcePlan(auth.user, "tool_connect");
+  if (denied) return denied;
 
   if (!trelloConfigured()) {
     return NextResponse.json(

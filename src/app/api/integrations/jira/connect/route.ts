@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { enforcePlan } from "@/lib/planGuard";
 import { getJiraMyself, jiraStep, JiraApiError } from "@/lib/jiraApi";
 import { normalizeJiraSiteUrl } from "@/lib/jiraMapping";
 import { saveJiraToken } from "@/lib/jiraTokens";
@@ -13,6 +14,8 @@ import { saveJiraToken } from "@/lib/jiraTokens";
 export async function POST(request: Request) {
   const auth = await requireUser();
   if (!auth.user) return auth.response;
+  const denied = await enforcePlan(auth.user, "tool_connect");
+  if (denied) return denied;
 
   let body: { siteUrl?: unknown; email?: unknown; token?: unknown } = {};
   try {
