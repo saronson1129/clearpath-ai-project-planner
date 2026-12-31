@@ -20,6 +20,7 @@ export default function DashboardPage() {
   const { t } = useI18n();
   const router = useRouter();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [sharedWorkspaces, setSharedWorkspaces] = useState<(Workspace & { sharedByEmail?: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export default function DashboardPage() {
       }
       const data = await res.json();
       setWorkspaces(data.workspaces || []);
+      setSharedWorkspaces(data.sharedWorkspaces || []);
       try {
         const sres = await fetch("/api/billing/status", { cache: "no-store" });
         if (sres.ok) {
@@ -249,6 +251,32 @@ export default function DashboardPage() {
             })}
           </div>
         )}
+
+        {sharedWorkspaces.length ? (
+          <div className="space-y-3">
+            <h2 className="text-lg font-bold">{t("team.sharedWithMe")}</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {sharedWorkspaces.map((ws) => (
+                <div key={ws.id} className="card flex flex-col gap-2 border-brand-200">
+                  <div>
+                    <Link href={`/workspaces/${ws.id}`} className="text-lg font-semibold text-brand-700 hover:underline">
+                      {ws.name}
+                    </Link>
+                    <div className="text-xs text-slate-500">
+                      {t("team.sharedBy").replace("{email}", ws.sharedByEmail || "—")}
+                    </div>
+                  </div>
+                  <p className="line-clamp-2 text-sm text-slate-600">{ws.brief}</p>
+                  <div className="mt-auto">
+                    <Link href={`/workspaces/${ws.id}`} className="btn-primary !py-1.5 text-xs">
+                      {t("dash.open")}
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <div className="card space-y-2">
           <h2 className="font-semibold">{t("ui.importJson")}</h2>
