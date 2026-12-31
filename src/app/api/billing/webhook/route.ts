@@ -31,7 +31,7 @@ export async function POST(request: Request) {
 
   try {
     const { applySubscriptionEvent } = await import("@/lib/billingAdmin");
-    await applySubscriptionEvent(event);
+    await applySubscriptionEvent(event, stripe);
     return NextResponse.json({ received: true });
   } catch (e) {
     console.error("Webhook handling failed", e);

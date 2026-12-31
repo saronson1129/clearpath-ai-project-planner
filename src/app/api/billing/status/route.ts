@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 import { stripeConfigured, stripeMode } from "@/lib/env";
 import { PLANS } from "@/lib/stripe";
+import { getPlanAccess } from "@/lib/planAccess";
 import { getProfile } from "@/lib/store";
 
 export async function GET() {
@@ -11,6 +12,7 @@ export async function GET() {
   const profile = await getProfile(user.id, user.email);
   return NextResponse.json({
     profile,
+    access: getPlanAccess(profile, new Date()),
     stripeConfigured: stripeConfigured(),
     stripeMode: stripeMode(),
     plans: PLANS,

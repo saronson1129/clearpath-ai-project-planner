@@ -6,7 +6,7 @@ import type { Workspace } from "./types";
 export type DemoProfile = {
   id: string;
   email?: string;
-  plan: "trial" | "pro";
+  plan: "trial" | "starter" | "pro" | "team";
   status: string;
   trialEndsAt: string;
   stripeCustomerId?: string;

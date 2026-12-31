@@ -1,5 +1,7 @@
 import Stripe from "stripe";
+import { priceIdForPlan } from "./billingMapping";
 import { stripeConfigured } from "./env";
+import type { PaidPlan } from "./planAccess";
 
 export function getStripe(): Stripe | null {
   if (!stripeConfigured()) return null;
@@ -27,7 +29,9 @@ export const STRIPE_SETUP_NOTE =
 
 export const PLANS = {
   trial: { name: "Free trial", price: 0, days: 14 },
+  starter: { name: "Starter", price: 19, interval: "month", currency: "USD" },
   pro: { name: "Pro", price: 49, interval: "month", currency: "USD" },
+  team: { name: "Team", price: 99, interval: "month", currency: "USD" },
 } as const;
 
 /* ---------- Pro price fallback (used when STRIPE_PRICE_ID is not set) ---------- */
@@ -52,4 +56,17 @@ export function proLineItem(): Stripe.Checkout.SessionCreateParams.LineItem {
       product_data: { name: PRO_PRODUCT_NAME },
     },
   };
+}
+
+/**
+ * Checkout line item for a paid plan.
+ * Starter uses STRIPE_PRICE_ID_STARTER, Team uses STRIPE_PRICE_ID_TEAM.
+ * Pro uses STRIPE_PRICE_ID and keeps the built-in $49/month fallback when that variable is empty.
+ * Returns null when the plan has no price ID in the environment.
+ */
+export function lineItemForPlan(plan: PaidPlan): Stripe.Checkout.SessionCreateParams.LineItem | null {
+  const price = priceIdForPlan(plan);
+  if (price) return { price, quantity: 1 };
+  if (plan === "pro") return proLineItem();
+  return null;
 }

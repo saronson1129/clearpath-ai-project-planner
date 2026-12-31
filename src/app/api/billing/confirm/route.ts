@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { planForSubscriptionPrice, subscriptionPriceId } from "@/lib/billingMapping";
 import { getStripe } from "@/lib/stripe";
 import { updateProfile } from "@/lib/store";
 
 /**
  * POST /api/billing/confirm { sessionId }
  * Called by the pricing page after Stripe Checkout redirects back with ?checkout=success.
- * It verifies the session with Stripe and marks the user's plan as Pro.
- * This works without a webhook (handy for local test mode). The webhook keeps status in sync later.
+ * It verifies the session with Stripe and sets the plan from the subscription price ID
+ * (or the plan saved in the session metadata). The webhook keeps status in sync later.
  */
 export async function POST(request: Request) {
   const auth = await requireUser();
@@ -32,13 +33,29 @@ export async function POST(request: Request) {
     if (!paid) {
       return NextResponse.json({ error: "Checkout is not complete yet." }, { status: 409 });
     }
+    let priceId: string | undefined;
+    let metaPlan = session.metadata?.plan;
+    const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+    if (session.subscription && typeof session.subscription !== "string") {
+      priceId = subscriptionPriceId(session.subscription);
+      metaPlan = metaPlan || session.subscription.metadata?.plan;
+    } else if (subscriptionId) {
+      try {
+        const sub = await stripe.subscriptions.retrieve(subscriptionId);
+        priceId = subscriptionPriceId(sub);
+        metaPlan = metaPlan || sub.metadata?.plan;
+      } catch (e) {
+        console.warn("Stripe confirm: could not read the subscription for the plan", e);
+      }
+    }
+    const plan = planForSubscriptionPrice(priceId, metaPlan) || "pro";
     await updateProfile(user.id, {
-      plan: "pro",
+      plan,
       status: "active",
       stripeCustomerId: typeof session.customer === "string" ? session.customer : session.customer?.id,
-      stripeSubscriptionId: typeof session.subscription === "string" ? session.subscription : session.subscription?.id,
+      stripeSubscriptionId: subscriptionId,
     });
-    return NextResponse.json({ ok: true, plan: "pro" });
+    return NextResponse.json({ ok: true, plan });
   } catch (e) {
     console.error("Stripe confirm failed", e);
     return NextResponse.json({ error: "Could not verify the checkout session." }, { status: 500 });

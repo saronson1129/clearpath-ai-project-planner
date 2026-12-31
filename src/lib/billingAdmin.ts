@@ -1,35 +1,29 @@
 import type Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { planForSubscriptionPrice, subscriptionPriceId } from "./billingMapping";
 import { supabaseConfigured } from "./env";
 import { readDemoDb, writeDemoDb } from "./demoDb";
-
-const PRO_STATUSES = new Set(["active", "trialing"]);
-
-/** Pro while the subscription is active or trialing. Trial/free for any other status. */
-export function planForSubscriptionStatus(status: string): { plan: "trial" | "pro"; status: string } {
-  if (PRO_STATUSES.has(status)) return { plan: "pro", status };
-  if (status === "canceled" || status === "incomplete_expired") return { plan: "trial", status };
-  return { plan: "trial", status };
-}
+import type { Plan } from "./planAccess";
 
 type ProfilePatch = {
   userId?: string;
   customerId?: string;
   subscriptionId?: string;
-  plan: "trial" | "pro";
+  plan: Plan;
   status: string;
 };
 
 /**
  * Apply a Stripe webhook event to the profile row without a user session.
- * Handles checkout.session.completed, customer.subscription.updated and
- * customer.subscription.deleted.
+ * - checkout.session.completed: plan from the subscription price ID (or session metadata.plan), status active.
+ * - customer.subscription.created / updated: plan from the subscription price ID, status = Stripe status.
+ * - customer.subscription.deleted: plan trial, status canceled (so the account is expired and keeps its data).
  */
-export async function applySubscriptionEvent(event: Stripe.Event) {
+export async function applySubscriptionEvent(event: Stripe.Event, stripe?: Stripe | null) {
   let userId: string | undefined;
   let customerId: string | undefined;
   let subscriptionId: string | undefined;
-  let plan: "trial" | "pro" = "trial";
+  let plan: Plan = "trial";
   let status = "active";
 
   if (event.type === "checkout.session.completed") {
@@ -37,23 +31,38 @@ export async function applySubscriptionEvent(event: Stripe.Event) {
     userId = (s.metadata?.userId || s.client_reference_id) as string | undefined;
     customerId = typeof s.customer === "string" ? s.customer : s.customer?.id;
     subscriptionId = typeof s.subscription === "string" ? s.subscription : s.subscription?.id;
-    plan = "pro";
+    let priceId: string | undefined;
+    let metaPlan = s.metadata?.plan;
+    if (s.subscription && typeof s.subscription !== "string") {
+      priceId = subscriptionPriceId(s.subscription);
+      metaPlan = metaPlan || s.subscription.metadata?.plan;
+    } else if (subscriptionId && stripe) {
+      try {
+        const sub = await stripe.subscriptions.retrieve(subscriptionId);
+        priceId = subscriptionPriceId(sub);
+        metaPlan = metaPlan || sub.metadata?.plan;
+      } catch (e) {
+        console.warn("Stripe webhook: could not read the subscription for the plan", e);
+      }
+    }
+    plan = planForSubscriptionPrice(priceId, metaPlan) || "pro";
     status = "active";
   } else if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated") {
     const sub = event.data.object as Stripe.Subscription;
-    const next = planForSubscriptionStatus(sub.status);
+    const mapped = planForSubscriptionPrice(subscriptionPriceId(sub), sub.metadata?.plan);
     userId = sub.metadata?.userId;
     customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
     subscriptionId = sub.id;
-    plan = next.plan;
-    status = next.status;
+    // Unknown price and no plan in the metadata: keep the old default (Pro while active or trialing, trial otherwise).
+    plan = mapped || (sub.status === "active" || sub.status === "trialing" ? "pro" : "trial");
+    status = sub.status;
   } else if (event.type === "customer.subscription.deleted") {
     const sub = event.data.object as Stripe.Subscription;
     userId = sub.metadata?.userId;
     customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
     subscriptionId = sub.id;
     plan = "trial";
-    status = sub.status || "canceled";
+    status = "canceled";
   } else {
     return;
   }
