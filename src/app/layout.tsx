@@ -12,6 +12,7 @@ export const metadata: Metadata = {
 
 // Render on each request, so the hosted setup check reads the current environment variables.
 export const dynamic = "force-dynamic";
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const needsSetup = setupRequired();
   return (

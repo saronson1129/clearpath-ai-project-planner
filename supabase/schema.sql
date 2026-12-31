@@ -213,6 +213,25 @@ create index if not exists workspace_members_workspace_id_idx on public.workspac
 create index if not exists workspace_members_user_id_idx on public.workspace_members (member_user_id);
 alter table public.workspace_members enable row level security;
 
+-- ---------- ProposalPro leads (intake form, server-only) ----------
+-- One row per ProposalPro intake form request. Written only by the server with the
+-- service role key. Row level security is on with no policies and public roles have
+-- no table rights, so browsers cannot read or change any lead.
+create table if not exists public.proposalpro_leads (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null,
+  email text not null,
+  company text,
+  package text not null check (package in ('draft', 'response', 'full')),
+  deadline date,
+  details text not null,
+  status text not null default 'new'
+);
+create index if not exists proposalpro_leads_created_at_idx on public.proposalpro_leads (created_at desc);
+alter table public.proposalpro_leads enable row level security;
+revoke all on table public.proposalpro_leads from anon, authenticated;
+
 -- ============================================================
 -- Row Level Security: each user sees and changes only their own rows
 -- ============================================================
