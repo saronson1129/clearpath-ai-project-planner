@@ -1,6 +1,6 @@
-# ClearPath AI Project Planner
+# ClearPath Project & Benefits Solutions
 
-A web app for **ClearPath Project Solutions**. Describe a project in plain English, answer a few questions, and get a full project plan: scope, work breakdown structure, tasks with dependencies, a real schedule (critical path, float, baseline), CRAID log, budget, weekly status report, communications, an Executive Dashboard and a Gantt chart.
+Benefits toolkits and project planning tools. A web app for **ClearPath Project & Benefits Solutions**. Describe a project in plain English, answer a few questions, and get a full project plan: scope, work breakdown structure, tasks with dependencies, a real schedule (critical path, float, baseline), CRAID log, budget, weekly status report, communications, an Executive Dashboard and a Gantt chart.
 
 One standard project model goes out to **Excel, CSV, Word, PDF, MS Project XML and JSON** (JSON can be imported back).
 
@@ -267,7 +267,7 @@ src/
     api/                         plan, workspaces, items, schedule, baseline, report, export, import, connections, billing
   components/
     Header.tsx, I18nProvider.tsx, WorkspaceView.tsx, Gantt.tsx, ui.tsx
-    tabs/                        ExecTab, PlanTab, CraidTab, BudgetTab, CommsTab, ReportTab, IntegrationsTab
+    tabs/                        ExecTab, PlanTab, CraidTab, BudgetTab, CommTab, ReportTab, IntegrationsTab
   lib/
     engine.ts                    scheduling engine (FS/SS/FF/SF, lag, calendars, CPM, float, slip)
     engine.test.ts               engine unit tests (npm test)

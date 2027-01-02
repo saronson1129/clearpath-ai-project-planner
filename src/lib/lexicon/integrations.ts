@@ -41,7 +41,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloMedium": "Medium priority",
     "int.trelloLow": "Low priority",
     "int.trelloSubtasks": "Subtasks",
-    "int.trelloBoardDescription": "Exported from ClearPath AI Project Planner.",
+    "int.trelloBoardDescription": "Exported from ClearPath Project & Benefits Solutions.",
   },
   es: {
     "int.trelloNotConfigured":
@@ -77,7 +77,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloMedium": "Prioridad media",
     "int.trelloLow": "Prioridad baja",
     "int.trelloSubtasks": "Subtareas",
-    "int.trelloBoardDescription": "Exportado desde ClearPath AI Project Planner.",
+    "int.trelloBoardDescription": "Exportado desde ClearPath Project & Benefits Solutions.",
   },
   fr: {
     "int.trelloNotConfigured":
@@ -87,7 +87,6 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
       "Cliquez sur Connecter Trello. Vous irez sur Trello pour autoriser ClearPath. Vous reviendrez ensuite ici.",
     "int.trelloConnectedAs": "Connecté en tant que @{username}.",
     "int.trelloDisconnect": "Déconnecter Trello",
-    "int.trelloDisconnected": "Trello est déconnecté. Le jeton d'accès enregistré a été supprimé.",
     "int.trelloExport": "Exporter vers Trello",
     "int.trelloExportSuccess": "Le tableau Trello est prêt.",
     "int.trelloExportError": "Impossible d'exporter vers Trello. Vérifiez votre connexion Trello et réessayez.",
@@ -113,7 +112,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloMedium": "Priorité moyenne",
     "int.trelloLow": "Priorité basse",
     "int.trelloSubtasks": "Sous-tâches",
-    "int.trelloBoardDescription": "Exporté depuis ClearPath AI Project Planner.",
+    "int.trelloBoardDescription": "Exporté depuis ClearPath Project & Benefits Solutions.",
   },
   de: {
     "int.trelloNotConfigured":
@@ -149,7 +148,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloMedium": "Mittlere Priorität",
     "int.trelloLow": "Niedrige Priorität",
     "int.trelloSubtasks": "Teilaufgaben",
-    "int.trelloBoardDescription": "Exportiert aus ClearPath AI Project Planner.",
+    "int.trelloBoardDescription": "Exportiert aus ClearPath Project & Benefits Solutions.",
   },
   pt: {
     "int.trelloNotConfigured":
@@ -185,7 +184,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloMedium": "Prioridade média",
     "int.trelloLow": "Prioridade baixa",
     "int.trelloSubtasks": "Subtarefas",
-    "int.trelloBoardDescription": "Exportado do ClearPath AI Project Planner.",
+    "int.trelloBoardDescription": "Exportado do ClearPath Project & Benefits Solutions.",
   },
   it: {
     "int.trelloNotConfigured":
@@ -221,7 +220,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
     "int.trelloMedium": "Priorità media",
     "int.trelloLow": "Priorità bassa",
     "int.trelloSubtasks": "Sottocompiti",
-    "int.trelloBoardDescription": "Esportato da ClearPath AI Project Planner.",
+    "int.trelloBoardDescription": "Esportato da ClearPath Project & Benefits Solutions.",
   },
 };
 
@@ -245,7 +244,7 @@ export function trelloLabelSet(lang: Language): TrelloLabelSet {
     medium: p("int.trelloMedium", "Medium priority"),
     low: p("int.trelloLow", "Low priority"),
     subtasks: p("int.trelloSubtasks", "Subtasks"),
-    boardDescription: p("int.trelloBoardDescription", "Exported from ClearPath AI Project Planner."),
+    boardDescription: p("int.trelloBoardDescription", "Exported from ClearPath Project & Benefits Solutions."),
   };
 }
 
