@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BenefitsAiHelper } from "@/components/BenefitsAiHelper";
 import { BenefitsReviewForm } from "@/components/BenefitsReviewForm";
 import {
   BENEFITS_REVIEW_EMAIL,
@@ -132,6 +133,21 @@ export default function BenefitsPage() {
         </div>
       </section>
 
+      <section id="ask" className="mx-auto max-w-3xl scroll-mt-20 space-y-5">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold">Ask about these programs</h2>
+          <p className="mt-1 text-slate-600">
+            Have a question about how these supplemental benefits work? Enter your name and work email, then ask.
+          </p>
+        </div>
+        <BenefitsAiHelper />
+        <p className="text-center text-xs text-slate-500">
+          This is an AI helper. It answers from the approved facts on this page only. For plan-specific details, prices,
+          eligibility or enrollment, ClearPath will follow up. AI answers are general information, not plan documents,
+          and not tax or legal advice.
+        </p>
+      </section>
+
       <section id="flyer" className="scroll-mt-20 space-y-5">
         <div className="text-center">
           <h2 className="text-2xl font-bold">The flyer</h2>
@@ -165,7 +181,8 @@ export default function BenefitsPage() {
       <p className="mx-auto max-w-3xl text-center text-xs text-slate-500">
         Supplemental benefits only. They do not replace major medical insurance. Plan details, exclusions and state
         availability are set by the plan documents. Savings figures are illustrations and depend on your payroll,
-        enrollment and state.
+        enrollment and state. AI helper answers are general information only: they are not plan documents and not tax
+        or legal advice.
       </p>
     </div>
   );
