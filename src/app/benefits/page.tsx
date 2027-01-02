@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { BenefitsReviewForm } from "@/components/BenefitsReviewForm";
 import {
@@ -139,25 +138,25 @@ export default function BenefitsPage() {
           <p className="mt-1 text-slate-600">View, save or print the benefits flyer to share with your team.</p>
         </div>
         <div className="mx-auto max-w-2xl overflow-hidden rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:p-4">
-          <Image
-            src="/benefits-flyer.png"
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/benefits-flyer.svg"
             alt="ClearPath Project & Benefits Solutions flyer: A better benefits story for your hourly team. Free benefits review with Steve Aronson, (352) 724-5025, clearpathsolutions14@gmail.com."
             width={1128}
             height={1500}
             className="h-auto w-full"
-            priority
           />
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <a
-            href="/benefits-flyer.png"
+            href="/benefits-flyer.svg"
             target="_blank"
             rel="noreferrer"
             className="btn-secondary px-5 py-2.5"
           >
             Open the flyer
           </a>
-          <a href="/benefits-flyer.png" download="clearpath-benefits-flyer.png" className="btn-primary px-5 py-2.5">
+          <a href="/benefits-flyer.svg" download="clearpath-benefits-flyer.svg" className="btn-primary px-5 py-2.5">
             Save the flyer
           </a>
         </div>
