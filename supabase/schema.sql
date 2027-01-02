@@ -232,6 +232,27 @@ create index if not exists proposalpro_leads_created_at_idx on public.proposalpr
 alter table public.proposalpro_leads enable row level security;
 revoke all on table public.proposalpro_leads from anon, authenticated;
 
+-- ---------- Free benefits review leads (server-only) ----------
+-- One row per free benefits review form request from /benefits. Written only by the
+-- server with the service role key. Row level security is on with no policies and
+-- public roles have no table rights, so browsers cannot read or change any lead.
+-- source is 'benefits-review' for every row from the /benefits page.
+create table if not exists public.benefits_review_leads (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null,
+  company text not null,
+  email text not null,
+  phone text not null,
+  employees integer not null check (employees > 0),
+  message text,
+  source text not null default 'benefits-review',
+  status text not null default 'new'
+);
+create index if not exists benefits_review_leads_created_at_idx on public.benefits_review_leads (created_at desc);
+alter table public.benefits_review_leads enable row level security;
+revoke all on table public.benefits_review_leads from anon, authenticated;
+
 -- ============================================================
 -- Row Level Security: each user sees and changes only their own rows
 -- ============================================================

@@ -29,6 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <a href="/proposalpro" className="underline hover:text-brand-700">
                 ProposalPro
               </a>
+              <a href="/benefits" className="underline hover:text-brand-700">
+                Benefits review
+              </a>
               <a href="mailto:clearpathsolutions14@gmail.com" className="underline hover:text-brand-700">
                 clearpathsolutions14@gmail.com
               </a>
