@@ -267,7 +267,7 @@ src/
     api/                         plan, workspaces, items, schedule, baseline, report, export, import, connections, billing
   components/
     Header.tsx, I18nProvider.tsx, WorkspaceView.tsx, Gantt.tsx, ui.tsx
-    tabs/                        ExecTab, PlanTab, CraidTab, BudgetTab, CommTab, ReportTab, IntegrationsTab
+    tabs/                        ExecTab, PlanTab, CraidTab, BudgetTab, CommsTab, ReportTab, IntegrationsTab
   lib/
     engine.ts                    scheduling engine (FS/SS/FF/SF, lag, calendars, CPM, float, slip)
     engine.test.ts               engine unit tests (npm test)
