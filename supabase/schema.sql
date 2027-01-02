@@ -281,8 +281,8 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, trial_ends_at, updated_at)
-  values (new.id, new.email, now() + interval '14 days', now())
+  insert into public.profiles (id, email, trial_ends_at)
+  values (new.id, new.email, now() + interval '14 days')
   on conflict (id) do nothing;
   return new;
 end;

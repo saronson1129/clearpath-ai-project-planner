@@ -87,6 +87,7 @@ export const TRELLO_UI: Record<Language, Record<string, string>> = {
       "Cliquez sur Connecter Trello. Vous irez sur Trello pour autoriser ClearPath. Vous reviendrez ensuite ici.",
     "int.trelloConnectedAs": "Connecté en tant que @{username}.",
     "int.trelloDisconnect": "Déconnecter Trello",
+    "int.trelloDisconnected": "Trello est déconnecté. Le jeton d'accès enregistré a été supprimé.",
     "int.trelloExport": "Exporter vers Trello",
     "int.trelloExportSuccess": "Le tableau Trello est prêt.",
     "int.trelloExportError": "Impossible d'exporter vers Trello. Vérifiez votre connexion Trello et réessayez.",
