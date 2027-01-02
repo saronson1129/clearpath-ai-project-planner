@@ -71,7 +71,7 @@ test("catalog has 42 tasks across the 6 phases and every task except the first h
   const phases = new Set(OPEN_ENROLLMENT_TASKS.map((t) => t.phase));
   assert.deepEqual([...phases].sort(), [...OPEN_ENROLLMENT_PHASES].sort());
   for (const slot of OPEN_ENROLLMENT_TASKS) {
-    if (slot.id === "plan-kickoff") continue;
+    if (slot.id === "plan-strategy") continue;
     assert.ok(slot.deps.length > 0, `${slot.id} must have dependencies`);
   }
 });
@@ -98,9 +98,9 @@ test("all benefits: 42 tasks with valid dates and consistent finish-to-start dep
       assert.ok(toDay(t.start) >= earliest, `${t.id} starts after ${depId} finishes`);
     }
   }
-  // Compliance tasks are always included.
-  for (const id of ["comp-documents", "comp-notices", "comp-erisa", "comp-testing", "comp-aca", "comp-cobra", "comp-review"]) {
-    assert.ok(byId.has(id), `${id} is always included`);
+  // Compliance tasks are always included, and the HSA/FSA task is included when those benefits are selected.
+  for (const id of ["comp-aca", "comp-notices", "comp-documents", "comp-cobra", "comp-hsa-fsa"]) {
+    assert.ok(byId.has(id), `${id} is always included when all benefits are selected`);
   }
   // All phases are present in order.
   const order = plan.tasks.map((t) => t.phase).filter((p, i, arr) => i === 0 || p !== arr[i - 1]);
@@ -111,26 +111,25 @@ test("all benefits: 42 tasks with valid dates and consistent finish-to-start dep
   if (again.ok) assert.deepEqual(again.plan.tasks, plan.tasks);
 });
 
-test("HSA and FSA tasks appear only when those benefits are selected", () => {
+test("HSA/FSA task appears only when HSA or FSA is selected", () => {
   const none = generateOpenEnrollmentPlan(baseInput({ benefits: ["medical", "dental"] }));
   assert.equal(none.ok, true);
   if (!none.ok) return;
-  assert.equal(none.plan.tasks.length, 40);
-  assert.equal(none.plan.tasks.some((t) => t.id === "sys-hsa" || t.id === "sys-fsa"), false);
+  assert.equal(none.plan.tasks.length, 41);
+  assert.equal(none.plan.tasks.some((t) => t.id === "comp-hsa-fsa"), false);
+  // The other tasks still have dependencies that fit when the HSA/FSA task is not included.
+  const notices = none.plan.tasks.find((t) => t.id === "comp-notices")!;
+  assert.deepEqual(notices.dependencies, ["comp-aca"]);
 
-  const hsa = generateOpenEnrollmentPlan(baseInput({ benefits: ["medical", "hsa"] }));
-  assert.equal(hsa.ok, true);
-  if (hsa.ok) {
-    assert.equal(hsa.plan.tasks.length, 41);
-    assert.equal(hsa.plan.tasks.some((t) => t.id === "sys-hsa"), true);
-    assert.equal(hsa.plan.tasks.some((t) => t.id === "sys-fsa"), false);
-  }
-  const fsa = generateOpenEnrollmentPlan(baseInput({ benefits: ["medical", "fsa"] }));
-  assert.equal(fsa.ok, true);
-  if (fsa.ok) {
-    assert.equal(fsa.plan.tasks.length, 41);
-    assert.equal(fsa.plan.tasks.some((t) => t.id === "sys-fsa"), true);
-    assert.equal(fsa.plan.tasks.some((t) => t.id === "sys-hsa"), false);
+  for (const benefit of ["hsa", "fsa"] as const) {
+    const plan = generateOpenEnrollmentPlan(baseInput({ benefits: ["medical", benefit] }));
+    assert.equal(plan.ok, true);
+    if (plan.ok) {
+      assert.equal(plan.plan.tasks.length, 42);
+      assert.equal(plan.plan.tasks.some((t) => t.id === "comp-hsa-fsa"), true);
+      const noticesWith = plan.plan.tasks.find((t) => t.id === "comp-notices")!;
+      assert.deepEqual(noticesWith.dependencies, ["comp-aca", "comp-hsa-fsa"]);
+    }
   }
 });
 
@@ -139,13 +138,13 @@ test("broker choice changes the carrier comparison task but keeps the task count
   const no = generateOpenEnrollmentPlan(baseInput({ broker: "no" }));
   assert.equal(yes.ok && no.ok, true);
   if (!yes.ok || !no.ok) return;
-  const a = yes.plan.tasks.find((t) => t.id === "plan-compare")!;
-  const b = no.plan.tasks.find((t) => t.id === "plan-compare")!;
+  const a = yes.plan.tasks.find((t) => t.id === "plan-quotes")!;
+  const b = no.plan.tasks.find((t) => t.id === "plan-quotes")!;
   assert.equal(a.owner, "Broker / TPA");
-  assert.match(a.name, /broker.TPA/i);
+  assert.match(a.name, /broker/i);
   assert.equal(b.owner, "Benefits Manager");
   assert.match(b.name, /quotes/i);
-  assert.ok(b.duration > a.duration);
+  assert.notEqual(a.name, b.name);
   assert.equal(yes.plan.tasks.length, 42);
   assert.equal(no.plan.tasks.length, 42);
 });
@@ -190,7 +189,11 @@ test("readiness summary reports days until open enrollment and task counts", () 
   assert.match(r.label, /30 days/);
   assert.equal(r.totalTasks, 42);
   assert.equal(r.byPhase.Plan, 8);
-  assert.equal(r.byPhase.Compliance, 7);
+  assert.equal(r.byPhase.Compliance, 5);
+  assert.equal(r.byPhase.Systems, 7);
+  assert.equal(r.byPhase["Communications and readiness"], 6);
+  assert.equal(r.byPhase.During, 7);
+  assert.equal(r.byPhase.After, 9);
   assert.equal(r.commsMessages, 11);
   const sameDay = openEnrollmentReadiness(generated.plan, "2027-11-01");
   assert.equal(sameDay.daysUntilOpenEnrollment, 0);
@@ -212,7 +215,7 @@ test("workspace keeps the same dates through the engine and builds MS Project XM
   }
   const xml = buildMsProjectXml(ws, sched);
   assert.ok(xml.includes('xmlns="http://schemas.microsoft.com/project"'), "MSPDI namespace is present");
-  assert.ok(xml.includes("<Name>Confirm plan year goals and open enrollment timeline</Name>"), "task names are in the XML");
+  assert.ok(xml.includes("<Name>Confirm the benefits strategy and budget with leadership</Name>"), "task names are in the XML");
   assert.ok(xml.includes("<PredecessorLink>"), "predecessor links are in the XML");
   assert.ok(xml.includes("<Start>2027-11-01T08:00:00</Start>"), "open enrollment launch task starts on the open enrollment start date");
   // The first task's calculated start date comes from 60 working days before open enrollment.
