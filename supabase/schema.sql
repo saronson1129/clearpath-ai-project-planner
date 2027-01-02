@@ -1,5 +1,5 @@
 -- ============================================================
--- ClearPath AI Project Planner - Supabase (Postgres) schema
+-- ClearPath Project & Benefits Solutions - Supabase (Postgres) schema
 -- Run this once in: Supabase Dashboard -> SQL Editor -> New query -> Paste -> Run
 -- Safe to run again (uses IF NOT EXISTS / DROP POLICY IF EXISTS).
 -- ============================================================
@@ -281,8 +281,8 @@ security definer
 set search_path = public
 as $$
 begin
-  insert into public.profiles (id, email, trial_ends_at)
-  values (new.id, new.email, now() + interval '14 days')
+  insert into public.profiles (id, email, trial_ends_at, updated_at)
+  values (new.id, new.email, now() + interval '14 days', now())
   on conflict (id) do nothing;
   return new;
 end;

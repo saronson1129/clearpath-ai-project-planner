@@ -20,7 +20,7 @@ GitHub stores your code online. Vercel reads the code from GitHub. You can use G
 4. In GitHub Desktop, click **File → Add local repository**.
 5. Click **Choose**, select your ClearPath project folder, and click **Add repository**.
 6. If it says the folder is not a Git repository, click **create a repository** on that screen.
-7. In the lower-left box type the summary: `ClearPath AI Project Planner`.
+7. In the lower-left box type the summary: `ClearPath Project & Benefits Solutions`.
 8. Click **Commit to main**.
 9. Click **Publish repository** at the top.
 10. Keep the name `clearpath-ai-planner`. Untick **Keep this code private** if you want other people to see the code (both choices work with Vercel).
