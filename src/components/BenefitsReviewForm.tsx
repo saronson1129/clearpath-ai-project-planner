@@ -27,7 +27,7 @@ export function BenefitsReviewForm() {
       if (res.ok && data.ok) {
         setResult({
           kind: "ok",
-          text: `Thank you, ${name.trim().split(/\s+/)[0] || "there"}. Your request is in. Steve will contact you to arrange your free benefits review and savings projection.`,
+          text: `Thank you, ${name.trim().split(/\s+/)[0] || "there"}. Your request is in. ClearPath will contact you to arrange your free benefits review and savings projection.`,
         });
         setName("");
         setCompany("");

@@ -19,7 +19,7 @@ const good = {
   message: "We have 24 hourly staff.",
 };
 
-test("benefits review contact details match Steve's info", () => {
+test("benefits review contact details match the benefits contact info", () => {
   assert.equal(BENEFITS_REVIEW_EMAIL, "clearpathsolutions14@gmail.com");
   assert.equal(BENEFITS_REVIEW_PHONE, "(352) 724-5025");
   assert.equal(BENEFITS_REVIEW_PHONE_TEL, "+13527245025");

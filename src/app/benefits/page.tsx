@@ -100,7 +100,7 @@ export default function BenefitsPage() {
             Send your census or a payroll report. We send back a savings projection.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 text-sm sm:text-base">
-            <span className="font-semibold">Steve Aronson</span>
+            <span className="font-semibold">ClearPath</span>
             <a href={`tel:${BENEFITS_REVIEW_PHONE_TEL}`} className="font-semibold underline hover:text-emerald-100">
               {BENEFITS_REVIEW_PHONE}
             </a>
@@ -115,7 +115,7 @@ export default function BenefitsPage() {
           <div className="text-center">
             <h3 className="text-xl font-bold">Request your free benefits review</h3>
             <p className="mt-1 text-sm text-slate-600">
-              Tell us about your team. Steve will contact you to arrange the review.
+              Tell us about your team. ClearPath will contact you to arrange the review.
             </p>
           </div>
           <BenefitsReviewForm />
@@ -141,7 +141,7 @@ export default function BenefitsPage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/benefits-flyer.svg"
-            alt="ClearPath Project & Benefits Solutions flyer: A better benefits story for your hourly team. Free benefits review with Steve Aronson, (352) 724-5025, clearpathsolutions14@gmail.com."
+            alt="ClearPath Project & Benefits Solutions flyer: A better benefits story for your hourly team. Free benefits review with ClearPath, (352) 724-5025, clearpathsolutions14@gmail.com."
             width={1128}
             height={1500}
             className="h-auto w-full"
