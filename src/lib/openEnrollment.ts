@@ -141,9 +141,9 @@ export function validateOpenEnrollmentInput(raw: unknown): ValidateResult {
   };
 }
 
-/* ---------------- Task catalog (42 tasks across 6 phases) ---------------- */
+/* ---------------- Task catalog (42 tasks across 6 phases, aligned with the kit) ---------------- */
 
-export const OPEN_ENROLLMENT_PHASES = ["Plan", "Compliance", "Systems", "Communications", "During", "After"] as const;
+export const OPEN_ENROLLMENT_PHASES = ["Plan", "Compliance", "Systems", "Communications and readiness", "During", "After"] as const;
 export type OpenEnrollmentPhase = (typeof OPEN_ENROLLMENT_PHASES)[number];
 
 type Anchor = "start" | "end" | "plan";
@@ -161,87 +161,88 @@ type Slot = {
   duration: number;
   /** Finish-to-start predecessor task IDs. */
   deps: string[];
-  /** Include this task only when this benefit is selected. */
-  when?: "hsa" | "fsa";
-  /** Swap the task wording, owner and duration when a broker or TPA is used. */
+  /** Include this task only when at least one of these benefits is selected. */
+  whenAny?: ("hsa" | "fsa")[];
+  /** Swap the task wording and owner when a broker or TPA is used. */
   brokerVariant?: {
-    yes: { name: string; owner: string; duration: number };
-    no: { name: string; owner: string; duration: number };
+    yes: { name: string; owner: string };
+    no: { name: string; owner: string };
   };
 };
 
 /**
- * The catalog. It has 42 tasks. HSA and FSA setup tasks are included only when
- * those benefits are selected (40, 41 or 42 tasks). The carrier comparison task
- * changes when a broker or TPA is used. Compliance tasks are always included.
+ * The catalog follows the 42 tasks in the paid Open Enrollment kit, in the same
+ * order and the same phase names. The HSA/FSA contribution task (11) is included
+ * only when HSA or FSA is selected (41 or 42 tasks). The renewal quotes task (4)
+ * changes when a broker or TPA is used. All other tasks are always included.
  */
 export const OPEN_ENROLLMENT_TASKS: Slot[] = [
   /* Plan */
-  { id: "plan-kickoff", phase: "Plan", name: "Confirm plan year goals and open enrollment timeline", owner: "Benefits Manager", anchor: "start", offset: -60, duration: 3, deps: [] },
-  { id: "plan-budget", phase: "Plan", name: "Set the benefits budget and employer contribution strategy", owner: "Finance", anchor: "start", offset: -57, duration: 3, deps: ["plan-kickoff"] },
+  { id: "plan-strategy", phase: "Plan", name: "Confirm the benefits strategy and budget with leadership", owner: "Benefits Manager", anchor: "start", offset: -60, duration: 3, deps: [] },
+  { id: "plan-review", phase: "Plan", name: "Review this year's enrollment: who enrolled, who waived, what it cost", owner: "Benefits Analyst", anchor: "start", offset: -57, duration: 5, deps: ["plan-strategy"] },
+  { id: "plan-dates", phase: "Plan", name: "Confirm the plan year start and open enrollment dates", owner: "Benefits Manager", anchor: "start", offset: -52, duration: 2, deps: ["plan-review"] },
   {
-    id: "plan-compare",
+    id: "plan-quotes",
     phase: "Plan",
-    name: "Review broker/TPA renewal recommendations and market comparison",
+    name: "Request renewal quotes from carriers and your broker",
     owner: "Broker / TPA",
     anchor: "start",
-    offset: -54,
+    offset: -51,
     duration: 5,
-    deps: ["plan-budget"],
+    deps: ["plan-review"],
     brokerVariant: {
-      yes: { name: "Review broker/TPA renewal recommendations and market comparison", owner: "Broker / TPA", duration: 5 },
-      no: { name: "Request quotes and compare carrier proposals directly", owner: "Benefits Manager", duration: 8 },
+      yes: { name: "Request renewal quotes from carriers and your broker", owner: "Broker / TPA" },
+      no: { name: "Request renewal quotes from carriers directly", owner: "Benefits Manager" },
     },
   },
-  { id: "plan-select", phase: "Plan", name: "Select carriers and finalize plan designs", owner: "Benefits Manager", anchor: "start", offset: -45, duration: 3, deps: ["plan-compare"] },
-  { id: "plan-contracts", phase: "Plan", name: "Sign carrier contracts and plan documents", owner: "Benefits Manager", anchor: "start", offset: -42, duration: 3, deps: ["plan-select"] },
-  { id: "plan-vendors", phase: "Plan", name: "Confirm TPA, COBRA and spending account vendors", owner: "Benefits Manager", anchor: "start", offset: -39, duration: 3, deps: ["plan-contracts"] },
-  { id: "plan-hris", phase: "Plan", name: "Set the benefits system project plan and test dates", owner: "HRIS Administrator", anchor: "start", offset: -38, duration: 3, deps: ["plan-kickoff"] },
-  { id: "plan-approvals", phase: "Plan", name: "Get final executive and finance approval", owner: "Finance", anchor: "start", offset: -36, duration: 2, deps: ["plan-contracts"] },
+  { id: "plan-carrier-meetings", phase: "Plan", name: "Meet each carrier and review renewals and plan changes", owner: "Benefits Manager", anchor: "start", offset: -46, duration: 5, deps: ["plan-quotes"] },
+  { id: "plan-recommend", phase: "Plan", name: "Compare options and present a recommendation to leadership", owner: "Benefits Manager", anchor: "start", offset: -41, duration: 3, deps: ["plan-carrier-meetings"] },
+  { id: "plan-finalize", phase: "Plan", name: "Finalize plan design, rates and contributions", owner: "Benefits Manager", anchor: "start", offset: -38, duration: 3, deps: ["plan-recommend"] },
+  { id: "plan-contracts", phase: "Plan", name: "Approve the final rates and sign the carrier contracts", owner: "Finance", anchor: "start", offset: -35, duration: 3, deps: ["plan-finalize"] },
 
-  /* Compliance (always included) */
-  { id: "comp-documents", phase: "Compliance", name: "Update plan documents and Summary of Benefits and Coverage (SBC)", owner: "Compliance", anchor: "start", offset: -36, duration: 5, deps: ["plan-contracts"] },
-  { id: "comp-notices", phase: "Compliance", name: "Prepare required employee notices (SPD, HIPAA, CHIP, Medicare Part D)", owner: "Compliance", anchor: "start", offset: -30, duration: 5, deps: ["comp-documents"] },
-  { id: "comp-erisa", phase: "Compliance", name: "Confirm ERISA plan review and Form 5500 filing calendar", owner: "Compliance", anchor: "start", offset: -30, duration: 2, deps: ["comp-documents"] },
-  { id: "comp-testing", phase: "Compliance", name: "Run nondiscrimination testing on plan changes", owner: "Compliance", anchor: "start", offset: -27, duration: 3, deps: ["comp-documents"] },
-  { id: "comp-aca", phase: "Compliance", name: "Confirm ACA affordability and reporting data", owner: "Compliance", anchor: "start", offset: -24, duration: 3, deps: ["comp-documents"] },
-  { id: "comp-cobra", phase: "Compliance", name: "Update COBRA and state continuation notices", owner: "Compliance", anchor: "start", offset: -22, duration: 3, deps: ["comp-notices"] },
-  { id: "comp-review", phase: "Compliance", name: "Complete legal and compliance final review", owner: "Compliance", anchor: "start", offset: -14, duration: 3, deps: ["comp-notices", "comp-erisa", "comp-testing", "comp-aca", "comp-cobra"] },
+  /* Compliance */
+  { id: "comp-hsa-fsa", phase: "Compliance", name: "Confirm HSA and FSA contribution limits and employer match rules", owner: "Compliance", anchor: "start", offset: -30, duration: 3, deps: ["plan-finalize"], whenAny: ["hsa", "fsa"] },
+  { id: "comp-aca", phase: "Compliance", name: "Review ACA affordability and minimum value for the plans offered", owner: "Compliance", anchor: "start", offset: -30, duration: 3, deps: ["plan-finalize"] },
+  { id: "comp-notices", phase: "Compliance", name: "Confirm required notices: SPD, SBC, CHIP, Medicare Part D, HIPAA", owner: "Compliance", anchor: "start", offset: -27, duration: 4, deps: ["comp-aca", "comp-hsa-fsa"] },
+  { id: "comp-documents", phase: "Compliance", name: "Update plan documents, SPDs and summary of material changes", owner: "Compliance", anchor: "start", offset: -23, duration: 5, deps: ["comp-notices"] },
+  { id: "comp-cobra", phase: "Compliance", name: "Confirm COBRA and continuation rules for the new plan year", owner: "Compliance", anchor: "start", offset: -23, duration: 3, deps: ["comp-notices"] },
 
   /* Systems */
-  { id: "sys-setup", phase: "Systems", name: "Configure open enrollment in the benefits system", owner: "HRIS Administrator", anchor: "start", offset: -31, duration: 4, deps: ["plan-hris"] },
-  { id: "sys-feed", phase: "Systems", name: "Build carrier enrollment feeds (EDI)", owner: "HRIS Administrator", anchor: "start", offset: -26, duration: 5, deps: ["sys-setup"] },
-  { id: "sys-payroll", phase: "Systems", name: "Set up payroll deduction codes and contribution sync", owner: "Payroll", anchor: "start", offset: -26, duration: 4, deps: ["sys-setup"] },
-  { id: "sys-hsa", phase: "Systems", name: "Configure HSA contributions and bank file", owner: "HRIS Administrator", anchor: "start", offset: -20, duration: 3, deps: ["sys-setup"], when: "hsa" },
-  { id: "sys-fsa", phase: "Systems", name: "Configure FSA elections and annual limits", owner: "HRIS Administrator", anchor: "start", offset: -20, duration: 3, deps: ["sys-setup"], when: "fsa" },
-  { id: "sys-eligibility", phase: "Systems", name: "Load eligibility, new hire and life event data", owner: "HRIS Administrator", anchor: "start", offset: -17, duration: 3, deps: ["sys-setup"] },
-  { id: "sys-test", phase: "Systems", name: "Test the enrollment workflow and carrier files (UAT)", owner: "HRIS Administrator", anchor: "start", offset: -13, duration: 4, deps: ["sys-feed", "sys-payroll", "sys-hsa", "sys-fsa", "sys-eligibility"] },
-  { id: "sys-golive", phase: "Systems", name: "Complete system go-live and production readiness check", owner: "HRIS Administrator", anchor: "start", offset: -6, duration: 2, deps: ["sys-test"] },
+  { id: "sys-setup", phase: "Systems", name: "Confirm carrier and payroll connection setup for the new year", owner: "HRIS Administrator", anchor: "start", offset: -32, duration: 3, deps: ["plan-contracts"] },
+  { id: "sys-config", phase: "Systems", name: "Load new rates, plan designs and eligibility rules in the enrollment system", owner: "HRIS Administrator", anchor: "start", offset: -29, duration: 4, deps: ["sys-setup"] },
+  { id: "sys-data", phase: "Systems", name: "Check employee data: hire dates, addresses, dependents, SSNs (masked)", owner: "HRIS Administrator", anchor: "start", offset: -29, duration: 4, deps: ["sys-setup"] },
+  { id: "sys-experience", phase: "Systems", name: "Build the employee enrollment experience: pages, plan compare, cost preview", owner: "HRIS Administrator", anchor: "start", offset: -29, duration: 5, deps: ["sys-setup"] },
+  { id: "sys-test-flow", phase: "Systems", name: "Test the enrollment flow as an employee: all tiers, every plan", owner: "HRIS Administrator", anchor: "start", offset: -23, duration: 4, deps: ["sys-config", "sys-data", "sys-experience"] },
+  { id: "sys-test-carrier", phase: "Systems", name: "Test carrier files: enrollment, changes and terminations", owner: "HRIS Administrator", anchor: "start", offset: -19, duration: 3, deps: ["sys-test-flow"] },
+  { id: "sys-test-payroll", phase: "Systems", name: "Test payroll deductions against the new rates", owner: "Payroll", anchor: "start", offset: -19, duration: 3, deps: ["sys-test-flow"] },
 
-  /* Communications */
-  { id: "comm-plan", phase: "Communications", name: "Build the communications plan and message calendar", owner: "Communications", anchor: "start", offset: -30, duration: 3, deps: ["plan-approvals"] },
-  { id: "comm-managers", phase: "Communications", name: "Brief managers and HR on enrollment changes", owner: "Communications", anchor: "start", offset: -24, duration: 2, deps: ["comm-plan"] },
-  { id: "comm-guide", phase: "Communications", name: "Create the enrollment guide and benefit summaries", owner: "Communications", anchor: "start", offset: -21, duration: 5, deps: ["comm-plan"] },
-  { id: "comm-portal", phase: "Communications", name: "Publish the enrollment website and notices", owner: "Communications", anchor: "start", offset: -12, duration: 3, deps: ["comm-guide"] },
-  { id: "comm-announce", phase: "Communications", name: "Send the open enrollment announcement", owner: "Communications", anchor: "start", offset: -5, duration: 1, deps: ["comm-guide", "comm-portal"] },
-  { id: "comm-reminders", phase: "Communications", name: "Schedule reminder messages for the enrollment window", owner: "Communications", anchor: "start", offset: -2, duration: 1, deps: ["comm-announce"] },
+  /* Communications and readiness */
+  { id: "comm-readiness", phase: "Communications and readiness", name: "Readiness meeting: check all tasks, training and messages", owner: "Benefits Manager", anchor: "start", offset: -15, duration: 2, deps: ["sys-test-carrier", "sys-test-payroll", "comp-documents", "comp-cobra"] },
+  { id: "comm-manager-training", phase: "Communications and readiness", name: "Hold manager training: what to tell their teams", owner: "Communications", anchor: "start", offset: -13, duration: 2, deps: ["comm-readiness"] },
+  { id: "comm-materials", phase: "Communications and readiness", name: "Prepare and print benefits guides, posters and flyers", owner: "Communications", anchor: "start", offset: -13, duration: 5, deps: ["comm-readiness"] },
+  { id: "comm-meetings", phase: "Communications and readiness", name: "Load employee meetings: dates, times, rooms and virtual links", owner: "Communications", anchor: "start", offset: -12, duration: 3, deps: ["comm-readiness"] },
+  { id: "comm-announce", phase: "Communications and readiness", name: "Send the open enrollment announcement email with the dates and how to enroll", owner: "Communications", anchor: "start", offset: -5, duration: 1, deps: ["comm-materials", "comm-meetings"] },
+  { id: "comm-meetings-live", phase: "Communications and readiness", name: "Hold employee meetings and Q&A sessions", owner: "Communications", anchor: "start", offset: -4, duration: 4, deps: ["comm-announce"] },
 
   /* During open enrollment */
-  { id: "dur-kickoff", phase: "During", name: "Launch open enrollment and confirm systems are live", owner: "Benefits Manager", anchor: "start", offset: 0, duration: 1, deps: ["comm-announce", "sys-golive"] },
-  { id: "dur-fairs", phase: "During", name: "Hold benefits fairs and information sessions", owner: "Communications", anchor: "start", offset: 1, duration: 3, deps: ["dur-kickoff"] },
-  { id: "dur-support", phase: "During", name: "Run the enrollment help desk and answer employee questions", owner: "Benefits Manager", anchor: "start", offset: 1, duration: 5, deps: ["dur-kickoff"] },
-  { id: "dur-audit", phase: "During", name: "Review enrollments in progress and correct errors", owner: "HRIS Administrator", anchor: "start", offset: 2, duration: 2, deps: ["dur-kickoff", "sys-golive"] },
-  { id: "dur-reminder", phase: "During", name: "Send the mid-enrollment reminder to employees who have not enrolled", owner: "Communications", anchor: "end", offset: -3, duration: 1, deps: ["dur-kickoff"] },
-  { id: "dur-close", phase: "During", name: "Send the final reminder and prepare to close elections", owner: "Communications", anchor: "end", offset: -1, duration: 1, deps: ["dur-reminder"] },
-  { id: "dur-window", phase: "During", name: "Close the enrollment window and lock elections", owner: "HRIS Administrator", anchor: "end", offset: 0, duration: 1, deps: ["dur-close"] },
+  { id: "dur-portal", phase: "During", name: "Open the enrollment portal and confirm it is live", owner: "Benefits Manager", anchor: "start", offset: 0, duration: 1, deps: ["comm-announce", "comm-meetings-live"] },
+  { id: "dur-week1", phase: "During", name: "Send week one reminder: who still needs to enroll", owner: "Communications", anchor: "start", offset: 4, duration: 1, deps: ["dur-portal"] },
+  { id: "dur-questions", phase: "During", name: "Answer employee questions: eligibility, plan compare, dependent documents", owner: "Benefits Manager", anchor: "start", offset: 1, duration: 5, deps: ["dur-portal"] },
+  { id: "dur-mid", phase: "During", name: "Post a mid-window reminder to managers and staff", owner: "Communications", anchor: "start", offset: 5, duration: 1, deps: ["dur-portal"] },
+  { id: "dur-office-hours", phase: "During", name: "Hold open Q&A office hours", owner: "Communications", anchor: "start", offset: 6, duration: 2, deps: ["dur-portal"] },
+  { id: "dur-final", phase: "During", name: "Send the final week reminder with the closing date and time", owner: "Communications", anchor: "end", offset: -5, duration: 1, deps: ["dur-portal"] },
+  { id: "dur-chase", phase: "During", name: "Chase employees who have not enrolled. Confirm default elections", owner: "Benefits Manager", anchor: "end", offset: 0, duration: 1, deps: ["dur-final"] },
 
   /* After open enrollment */
-  { id: "after-changes", phase: "After", name: "Reconcile enrollment data and process late changes", owner: "HRIS Administrator", anchor: "end", offset: 1, duration: 3, deps: ["dur-window"] },
-  { id: "after-carrier", phase: "After", name: "Send final carrier files and confirm receipt", owner: "HRIS Administrator", anchor: "end", offset: 4, duration: 4, deps: ["after-changes"] },
-  { id: "after-confirm", phase: "After", name: "Send confirmation statements to employees", owner: "Communications", anchor: "end", offset: 4, duration: 2, deps: ["after-changes"] },
-  { id: "after-audit", phase: "After", name: "Audit deductions and confirm payroll setup is ready", owner: "Payroll", anchor: "end", offset: 8, duration: 3, deps: ["after-carrier", "after-confirm"] },
-  { id: "after-report", phase: "After", name: "Report plan year start readiness to leadership", owner: "Benefits Manager", anchor: "end", offset: 11, duration: 2, deps: ["after-audit"] },
-  { id: "after-plan-start", phase: "After", name: "Confirm carriers are active and benefits are live on plan year start", owner: "Benefits Manager", anchor: "plan", offset: 0, duration: 2, deps: ["after-report"] },
+  { id: "after-close", phase: "After", name: "Close the enrollment portal and run the final enrollment report", owner: "HRIS Administrator", anchor: "end", offset: 1, duration: 1, deps: ["dur-chase"] },
+  { id: "after-carrier", phase: "After", name: "Check and send carrier files. Confirm receipts", owner: "HRIS Administrator", anchor: "end", offset: 2, duration: 3, deps: ["after-close"] },
+  { id: "after-review", phase: "After", name: "Review enrollments and catch late or missing entries", owner: "Benefits Manager", anchor: "end", offset: 2, duration: 2, deps: ["after-close"] },
+  { id: "after-bills", phase: "After", name: "Reconcile carrier bills for the first month", owner: "Finance", anchor: "plan", offset: 20, duration: 4, deps: ["after-carrier"] },
+  { id: "after-audit", phase: "After", name: "Audit first payroll deductions against the rates", owner: "Payroll", anchor: "plan", offset: 5, duration: 3, deps: ["after-carrier"] },
+  { id: "after-fix", phase: "After", name: "Fix errors in the enrollment system and with carriers", owner: "HRIS Administrator", anchor: "end", offset: 5, duration: 3, deps: ["after-review", "after-carrier"] },
+  { id: "after-confirm", phase: "After", name: "Send confirmation statements to employees", owner: "Communications", anchor: "end", offset: 8, duration: 2, deps: ["after-fix"] },
+  { id: "after-wrapup", phase: "After", name: "Hold a wrap-up meeting: what worked, what to fix next year", owner: "Benefits Manager", anchor: "plan", offset: 15, duration: 2, deps: ["after-audit", "after-confirm"] },
+  { id: "after-records", phase: "After", name: "Save records and the plan year file", owner: "Benefits Manager", anchor: "plan", offset: 25, duration: 2, deps: ["after-wrapup", "after-bills"] },
 ];
 
 /* ---------------- Output ---------------- */
@@ -340,9 +341,9 @@ export function generateOpenEnrollmentPlan(input: OpenEnrollmentInput): Generate
   type Resolved = { slot: Slot; name: string; owner: string; duration: number; startDay: number; endDay: number; deps: string[] };
   const resolved: Resolved[] = [];
   for (const slot of OPEN_ENROLLMENT_TASKS) {
-    if (slot.when && !input.benefits.includes(slot.when)) continue;
+    if (slot.whenAny && !slot.whenAny.some((b) => input.benefits.includes(b))) continue;
     const variant = slot.brokerVariant ? (input.broker === "yes" ? slot.brokerVariant.yes : slot.brokerVariant.no) : null;
-    const duration = variant ? variant.duration : slot.duration;
+    const duration = slot.duration;
     const startDay = addUnits(anchorDay(slot.anchor), slot.offset, "working", WORK_CAL);
     const endDay = addUnits(startDay, Math.max(0, duration - 1), "working", WORK_CAL);
     resolved.push({
@@ -366,6 +367,18 @@ export function generateOpenEnrollmentPlan(input: OpenEnrollmentInput): Generate
     return {
       ok: false,
       error: `The open enrollment window is too short for the plan tasks. Extend the open enrollment end date to at least ${formatLongDate(fromDay(latest))}.`,
+    };
+  }
+
+  // After-enrollment tasks measured from the open enrollment end must finish before the plan year starts.
+  const planStartDay = toDay(input.planYearStart);
+  const lateAfter = resolved.filter((r) => r.slot.phase === "After" && r.slot.anchor === "end" && r.endDay >= planStartDay);
+  if (lateAfter.length) {
+    const latest = Math.max(...lateAfter.map((r) => r.endDay));
+    const needed = addUnits(latest, 1, "working", WORK_CAL);
+    return {
+      ok: false,
+      error: `The plan year start date is too soon after open enrollment ends. The after-enrollment tasks finish on ${formatLongDate(fromDay(latest))}. Choose a plan year start date on or after ${formatLongDate(fromDay(needed))}.`,
     };
   }
 
@@ -412,15 +425,15 @@ export function generateOpenEnrollmentPlan(input: OpenEnrollmentInput): Generate
   const byTaskId = new Map(tasks.map((t) => [t.id, t]));
   const dueOf = (id: string) => byTaskId.get(id)!.due;
   const milestones: TimelineMilestone[] = [
-    { id: "ms-carriers", name: "Carrier contracts and plan documents signed", date: dueOf("plan-contracts"), taskId: "plan-contracts" },
-    { id: "ms-compliance", name: "Compliance review complete", date: dueOf("comp-review"), taskId: "comp-review" },
-    { id: "ms-systems", name: "Enrollment systems tested and ready", date: dueOf("sys-golive"), taskId: "sys-golive" },
-    { id: "ms-comms", name: "Open enrollment announcement sent", date: dueOf("comm-announce"), taskId: "comm-announce" },
+    { id: "ms-carriers", name: "Carrier contracts and rates approved", date: dueOf("plan-contracts"), taskId: "plan-contracts" },
+    { id: "ms-compliance", name: "Plan documents and notices updated", date: dueOf("comp-documents"), taskId: "comp-documents" },
+    { id: "ms-systems", name: "Enrollment system and carrier files tested", date: dueOf("sys-test-carrier"), taskId: "sys-test-carrier" },
+    { id: "ms-readiness", name: "Readiness meeting complete", date: dueOf("comm-readiness"), taskId: "comm-readiness" },
+    { id: "ms-announce", name: "Open enrollment announcement sent", date: dueOf("comm-announce"), taskId: "comm-announce" },
     { id: "ms-oe-open", name: "Open enrollment opens", date: input.oeStart },
     { id: "ms-oe-close", name: "Open enrollment closes", date: input.oeEnd },
     { id: "ms-carrier-files", name: "Carrier files confirmed", date: dueOf("after-carrier"), taskId: "after-carrier" },
     { id: "ms-plan-start", name: "Plan year starts", date: input.planYearStart },
-    { id: "ms-live", name: "Carriers active and benefits live", date: dueOf("after-plan-start"), taskId: "after-plan-start" },
   ];
 
   const byPhase = Object.fromEntries(OPEN_ENROLLMENT_PHASES.map((p) => [p, 0])) as Record<OpenEnrollmentPhase, number>;
