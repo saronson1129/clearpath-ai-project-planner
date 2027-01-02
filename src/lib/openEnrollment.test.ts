@@ -26,6 +26,9 @@ const ALL_BENEFITS: OpenEnrollmentInput["benefits"] = [
   "life-additional",
   "life-whole",
   "life-universal",
+  "cancer",
+  "hospital-indemnity",
+  "critical-illness",
   "disability",
   "hsa",
   "fsa",
@@ -98,6 +101,40 @@ test("new life benefit options are accepted, kept in the plan input and listed i
     if (row.getCell(1).value === "Benefits offered") benefitText = String(row.getCell(2).value);
   });
   for (const label of ["Group Basic Life Insurance", "Additional Life Insurance", "Whole Life Insurance", "Group Universal Life Insurance"]) {
+    assert.ok(benefitText.includes(label), `${label} is in the workbook`);
+  }
+});
+
+test("cancer, hospital indemnity and critical illness options are accepted, kept in the plan input and listed in the workbook", async () => {
+  const labels = OPEN_ENROLLMENT_BENEFITS.map((b) => b.label);
+  const newLabels = ["Group Universal Life Insurance", "Cancer Insurance", "Hospital Indemnity Insurance", "Critical Illness Insurance"];
+  const start = labels.indexOf("Group Universal Life Insurance");
+  assert.deepEqual(labels.slice(start, start + newLabels.length), newLabels);
+
+  const input = baseInput({ benefits: ["medical", "cancer", "hospital-indemnity", "critical-illness"] });
+  const checked = validateOpenEnrollmentInput(input);
+  assert.equal(checked.ok, true);
+  if (!checked.ok) return;
+  assert.deepEqual(checked.value.benefits, input.benefits);
+  const generated = generateOpenEnrollmentPlan(checked.value);
+  assert.equal(generated.ok, true);
+  if (!generated.ok) return;
+  assert.deepEqual(generated.plan.input.benefits, input.benefits);
+  // New options do not add tasks, and they do not add the HSA/FSA task.
+  assert.equal(generated.plan.tasks.length, 41);
+  assert.equal(generated.plan.tasks.some((t) => t.id === "comp-hsa-fsa"), false);
+
+  const buf = await buildOpenEnrollmentXlsx(generated.plan, "2027-01-02");
+  const ExcelJS = (await import("exceljs")).default;
+  const wb = new ExcelJS.Workbook();
+  const arrayBuffer = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+  await wb.xlsx.load(arrayBuffer);
+  const readiness = wb.getWorksheet("Readiness")!;
+  let benefitText = "";
+  readiness.eachRow((row) => {
+    if (row.getCell(1).value === "Benefits offered") benefitText = String(row.getCell(2).value);
+  });
+  for (const label of ["Cancer Insurance", "Hospital Indemnity Insurance", "Critical Illness Insurance"]) {
     assert.ok(benefitText.includes(label), `${label} is in the workbook`);
   }
 });
