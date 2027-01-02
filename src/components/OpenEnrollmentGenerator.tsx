@@ -221,7 +221,7 @@ export function OpenEnrollmentGenerator() {
               </label>
             ))}
           </div>
-          <p className="mt-1 text-xs text-slate-500">HSA and FSA setup tasks are added only when you select HSA or FSA.</p>
+          <p className="mt-1 text-xs text-slate-500">The HSA and FSA contribution task is added only when you select HSA or FSA.</p>
         </fieldset>
 
         <div className="sm:max-w-xs">

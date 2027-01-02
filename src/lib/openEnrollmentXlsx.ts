@@ -77,7 +77,7 @@ export async function buildOpenEnrollmentXlsx(plan: OpenEnrollmentPlan, todayIso
     ["Plan tasks", plan.counts.byPhase.Plan],
     ["Compliance tasks", plan.counts.byPhase.Compliance],
     ["Systems tasks", plan.counts.byPhase.Systems],
-    ["Communications tasks", plan.counts.byPhase.Communications],
+    ["Communications and readiness tasks", plan.counts.byPhase["Communications and readiness"]],
     ["During open enrollment tasks", plan.counts.byPhase.During],
     ["After open enrollment tasks", plan.counts.byPhase.After],
     ["First task start", plan.firstTaskStart],
