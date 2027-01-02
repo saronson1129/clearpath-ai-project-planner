@@ -255,7 +255,7 @@ const CRAID_TEMPLATES: Record<CraidType, { title: string; description: string; o
 const STAKEHOLDER_TEMPLATE: Omit<Stakeholder, "id" | "name">[] = [
   { role: "Client Sponsor", organization: "Client", email: "sponsor@example.com", influence: "high", interest: "high", communication: "Weekly status report and monthly steering meeting" },
   { role: "Product Owner", organization: "Client", email: "owner@example.com", influence: "high", interest: "high", communication: "Weekly review meeting" },
-  { role: "Project Manager", organization: "ClearPath Project Solutions", email: "steve@clearpath.example", influence: "high", interest: "high", communication: "Daily team standup and weekly report" },
+  { role: "Project Manager", organization: "ClearPath Project & Benefits Solutions", email: "steve@clearpath.example", influence: "high", interest: "high", communication: "Daily team standup and weekly report" },
   { role: "End Users", organization: "Client", email: "", influence: "medium", interest: "high", communication: "Demo sessions and feedback surveys" },
   { role: "Finance Contact", organization: "Client", email: "finance@example.com", influence: "medium", interest: "low", communication: "Monthly budget report" },
 ];

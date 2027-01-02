@@ -589,7 +589,7 @@ export function buildMsProjectModel(ws: Workspace, sched: ScheduleResult = works
       name: ws.name,
       title: ws.name,
       subject: (ws.brief || "").slice(0, 250),
-      author: "ClearPath AI Project Planner",
+      author: "ClearPath Project & Benefits Solutions",
       created: new Date().toISOString().slice(0, 19),
       start: projectStart,
       finish: projectFinish,
