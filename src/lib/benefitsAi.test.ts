@@ -7,9 +7,11 @@ import {
   RATE_LIMIT,
   askBenefitsAi,
   buildSystemPrompt,
+  chatCompletionsUrl,
   cleanAnswer,
   createRateLimiter,
   isOutOfScope,
+  normalizeBaseUrl,
   validateAiQuestion,
 } from "./benefitsAi";
 import {
@@ -139,6 +141,48 @@ test("askBenefitsAi sends a low-temperature request with the facts and returns t
   assert.equal(body.messages[0].role, "system");
   assert.ok(body.messages[0].content.includes(FOLLOW_UP_ANSWER));
   assert.equal(body.messages[1].content, "Does this replace our plan?");
+});
+
+test("chat completions URL never has a double or missing slash", () => {
+  assert.equal(normalizeBaseUrl(undefined), "https://api.openai.com/v1");
+  assert.equal(normalizeBaseUrl("  "), "https://api.openai.com/v1");
+  assert.equal(
+    chatCompletionsUrl("https://generativelanguage.googleapis.com/v1beta/openai"),
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  );
+  assert.equal(
+    chatCompletionsUrl("https://generativelanguage.googleapis.com/v1beta/openai/"),
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  );
+  assert.equal(
+    chatCompletionsUrl("https://generativelanguage.googleapis.com/v1beta/openai///"),
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  );
+  assert.equal(
+    chatCompletionsUrl(" https://generativelanguage.googleapis.com/v1beta/openai/ \n"),
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  );
+});
+
+test("askBenefitsAi uses OPENAI_BASE_URL and OPENAI_MODEL and trims spaces", async () => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const fakeFetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    calls.push({ url: String(url), init: init ?? {} });
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Short answer." } }] }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const r = await askBenefitsAi("What do employees get?", {
+    apiKey: " AQ.test-key ",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
+    model: " gemini-3.1-flash-lite ",
+    fetchImpl: fakeFetch,
+    log: () => {},
+  });
+  assert.deepEqual(r, { ok: true, answer: "Short answer." });
+  assert.equal(calls[0].url, "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions");
+  const headers = calls[0].init.headers as Record<string, string>;
+  assert.equal(headers.Authorization, "Bearer AQ.test-key");
+  const body = JSON.parse(String(calls[0].init.body));
+  assert.equal(body.model, "gemini-3.1-flash-lite");
 });
 
 test("askBenefitsAi fails safely when the key is missing or the call fails", async () => {

@@ -143,6 +143,20 @@ export function createRateLimiter(store: RateLimitStore = new Map(), opts = RATE
   };
 }
 
+/**
+ * Clean an OpenAI-compatible base URL: trim spaces and remove trailing slashes.
+ * Falls back to OpenAI when the value is empty.
+ */
+export function normalizeBaseUrl(base: string | undefined | null): string {
+  const cleaned = (base || "").trim().replace(/\/+$/, "");
+  return cleaned || "https://api.openai.com/v1";
+}
+
+/** Build the chat completions URL without a double or missing slash. */
+export function chatCompletionsUrl(base?: string | null): string {
+  return `${normalizeBaseUrl(base)}/chat/completions`;
+}
+
 export type AskAiDeps = {
   /** undefined uses process.env.OPENAI_API_KEY; null or "" forces the failure path. */
   apiKey?: string | null;
@@ -169,19 +183,19 @@ export function cleanAnswer(content: unknown): string | null {
  */
 export async function askBenefitsAi(question: string, deps: AskAiDeps = {}): Promise<AskAiResult> {
   const log = deps.log ?? ((message: string, error?: unknown) => console.error(message, error));
-  const apiKey = deps.apiKey === undefined ? process.env.OPENAI_API_KEY : deps.apiKey;
+  const apiKey = (deps.apiKey === undefined ? process.env.OPENAI_API_KEY : deps.apiKey)?.trim();
   if (!apiKey) {
     log("Benefits AI helper not configured: OPENAI_API_KEY is missing.");
     return { ok: false, error: "not-configured" };
   }
-  const base = deps.baseUrl || process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
-  const model = deps.model || process.env.OPENAI_MODEL || "gpt-4o-mini";
+  const base = normalizeBaseUrl(deps.baseUrl || process.env.OPENAI_BASE_URL);
+  const model = (deps.model || process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
   const fetchImpl = deps.fetchImpl ?? fetch;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
-    const res = await fetchImpl(`${base}/chat/completions`, {
+    const res = await fetchImpl(chatCompletionsUrl(base), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
