@@ -13,14 +13,14 @@ export const LOCALE_NAMES: Record<Locale, string> = {
 };
 
 const en = {
-  brand: "ClearPath AI Project Planner",
-  tagline: "Plan projects in minutes. Track budget, risks and status in one place.",
+  brand: "ClearPath Project & Benefits Solutions",
+  tagline: "Benefits toolkits and project planning tools.",
   "nav.dashboard": "Dashboard",
   "nav.pricing": "Plans and billing",
   "nav.signOut": "Sign out",
   "nav.signIn": "Sign in",
   "home.hero": "From a project brief to a full plan in minutes",
-  "home.sub": "ClearPath AI Project Planner builds your work breakdown, tasks, dependencies, milestones, CRAID log, budget and weekly report. Export everything to Excel or Word.",
+  "home.sub": "ClearPath Project & Benefits Solutions builds your work breakdown, tasks, dependencies, milestones, CRAID log, budget and weekly report. Export everything to Excel or Word.",
   "home.cta": "Open dashboard",
   "home.demoMode": "Demo mode is active. No account is needed. Data is saved on this server only. Add Supabase keys to turn on real accounts.",
   "home.f1": "Work breakdown and task dependencies with durations and owners",
@@ -192,14 +192,14 @@ export type MessageKey = keyof typeof en;
 type Dict = Record<MessageKey, string>;
 
 const es: Dict = {
-  brand: "ClearPath AI Project Planner",
-  tagline: "Planifica proyectos en minutos. Controla presupuesto, riesgos y avance en un solo lugar.",
+  brand: "ClearPath Project & Benefits Solutions",
+  tagline: "Herramientas para beneficios y planificación de proyectos.",
   "nav.dashboard": "Panel",
   "nav.pricing": "Planes y facturación",
   "nav.signOut": "Cerrar sesión",
   "nav.signIn": "Iniciar sesión",
   "home.hero": "De un resumen de proyecto a un plan completo en minutos",
-  "home.sub": "ClearPath AI Project Planner crea tu estructura de desglose de trabajo, tareas, dependencias, hitos, registro CRAID, presupuesto e informe semanal. Exporta todo a Excel o Word.",
+  "home.sub": "ClearPath Project & Benefits Solutions crea tu estructura de desglose de trabajo, tareas, dependencias, hitos, registro CRAID, presupuesto e informe semanal. Exporta todo a Excel o Word.",
   "home.cta": "Abrir panel",
   "home.demoMode": "El modo demo está activo. No se necesita cuenta. Los datos se guardan solo en este servidor. Añade las claves de Supabase para activar cuentas reales.",
   "home.f1": "Desglose de trabajo y dependencias de tareas con duraciones y responsables",
@@ -368,14 +368,14 @@ const es: Dict = {
 };
 
 const fr: Dict = {
-  brand: "ClearPath AI Project Planner",
-  tagline: "Planifiez vos projets en quelques minutes. Suivez budget, risques et avancement au même endroit.",
+  brand: "ClearPath Project & Benefits Solutions",
+  tagline: "Outils d'avantages sociaux et outils de planification de projets.",
   "nav.dashboard": "Tableau de bord",
   "nav.pricing": "Offres et facturation",
   "nav.signOut": "Se déconnecter",
   "nav.signIn": "Se connecter",
   "home.hero": "D'un bref descriptif à un plan complet en quelques minutes",
-  "home.sub": "ClearPath AI Project Planner crée votre structure de découpage, vos tâches, dépendances, jalons, registre CRAID, budget et rapport hebdomadaire. Exportez tout vers Excel ou Word.",
+  "home.sub": "ClearPath Project & Benefits Solutions crée votre structure de découpage, vos tâches, dépendances, jalons, registre CRAID, budget et rapport hebdomadaire. Exportez tout vers Excel ou Word.",
   "home.cta": "Ouvrir le tableau de bord",
   "home.demoMode": "Le mode démo est actif. Aucun compte n'est requis. Les données sont enregistrées sur ce serveur uniquement. Ajoutez vos clés Supabase pour activer les vrais comptes.",
   "home.f1": "Découpage du travail et dépendances avec durées et responsables",
@@ -544,14 +544,14 @@ const fr: Dict = {
 };
 
 const de: Dict = {
-  brand: "ClearPath AI Project Planner",
-  tagline: "Projekte in Minuten planen. Budget, Risiken und Status an einem Ort verfolgen.",
+  brand: "ClearPath Project & Benefits Solutions",
+  tagline: "Benefits-Toolkits und Projektplanungstools.",
   "nav.dashboard": "Übersicht",
   "nav.pricing": "Tarife und Abrechnung",
   "nav.signOut": "Abmelden",
   "nav.signIn": "Anmelden",
   "home.hero": "Vom Projektauftrag zum vollständigen Plan in Minuten",
-  "home.sub": "ClearPath AI Project Planner erstellt Arbeitsstruktur, Aufgaben, Abhängigkeiten, Meilensteine, CRAID-Protokoll, Budget und Wochenbericht. Export nach Excel oder Word.",
+  "home.sub": "ClearPath Project & Benefits Solutions erstellt Arbeitsstruktur, Aufgaben, Abhängigkeiten, Meilensteine, CRAID-Protokoll, Budget und Wochenbericht. Export nach Excel oder Word.",
   "home.cta": "Übersicht öffnen",
   "home.demoMode": "Der Demo-Modus ist aktiv. Kein Konto nötig. Daten werden nur auf diesem Server gespeichert. Fügen Sie Supabase-Schlüssel hinzu, um echte Konten zu aktivieren.",
   "home.f1": "Arbeitsstruktur und Aufgabenabhängigkeiten mit Dauer und Verantwortlichen",
@@ -720,14 +720,14 @@ const de: Dict = {
 };
 
 const pt: Dict = {
-  brand: "ClearPath AI Project Planner",
-  tagline: "Planeje projetos em minutos. Acompanhe orçamento, riscos e status em um só lugar.",
+  brand: "ClearPath Project & Benefits Solutions",
+  tagline: "Ferramentas de benefícios e ferramentas de planejamento de projetos.",
   "nav.dashboard": "Painel",
   "nav.pricing": "Planos e cobrança",
   "nav.signOut": "Sair",
   "nav.signIn": "Entrar",
   "home.hero": "De um resumo do projeto a um plano completo em minutos",
-  "home.sub": "O ClearPath AI Project Planner cria sua estrutura de trabalho, tarefas, dependências, marcos, registro CRAID, orçamento e relatório semanal. Exporte tudo para Excel ou Word.",
+  "home.sub": "O ClearPath Project & Benefits Solutions cria sua estrutura de trabalho, tarefas, dependências, marcos, registro CRAID, orçamento e relatório semanal. Exporte tudo para Excel ou Word.",
   "home.cta": "Abrir painel",
   "home.demoMode": "O modo demo está ativo. Não é necessária uma conta. Os dados são salvos apenas neste servidor. Adicione as chaves do Supabase para ativar contas reais.",
   "home.f1": "Estrutura de trabalho e dependências de tarefas com durações e responsáveis",
@@ -896,14 +896,14 @@ const pt: Dict = {
 };
 
 const it: Dict = {
-  brand: "ClearPath AI Project Planner",
-  tagline: "Pianifica i progetti in pochi minuti. Segui budget, rischi e avanzamento in un unico posto.",
+  brand: "ClearPath Project & Benefits Solutions",
+  tagline: "Strumenti per benefit e strumenti di pianificazione progetti.",
   "nav.dashboard": "Cruscotto",
   "nav.pricing": "Piani e fatturazione",
   "nav.signOut": "Esci",
   "nav.signIn": "Accedi",
   "home.hero": "Da una breve descrizione del progetto a un piano completo in pochi minuti",
-  "home.sub": "ClearPath AI Project Planner crea struttura di lavoro, attività, dipendenze, milestone, registro CRAID, budget e report settimanale. Esporta tutto in Excel o Word.",
+  "home.sub": "ClearPath Project & Benefits Solutions crea struttura di lavoro, attività, dipendenze, milestone, registro CRAID, budget e report settimanale. Esporta tutto in Excel o Word.",
   "home.cta": "Apri il cruscotto",
   "home.demoMode": "La modalità demo è attiva. Non serve un account. I dati sono salvati solo su questo server. Aggiungi le chiavi Supabase per attivare account reali.",
   "home.f1": "Struttura del lavoro e dipendenze tra attività con durate e responsabili",
