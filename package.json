@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "node --import tsx --test src/lib/engine.test.ts src/lib/planner.test.ts src/lib/msProject.test.ts src/lib/env.test.ts src/lib/trelloMapping.test.ts src/lib/mondayMapping.test.ts src/lib/asanaMapping.test.ts src/lib/jiraMapping.test.ts src/lib/planAccess.test.ts src/lib/billingMapping.test.ts src/lib/teamAccess.test.ts src/lib/stripeErrors.test.ts src/lib/proposalPro.test.ts src/lib/openEnrollment.test.ts src/lib/benefitsReview.test.ts"
+    "test": "node --import tsx --test src/lib/engine.test.ts src/lib/planner.test.ts src/lib/msProject.test.ts src/lib/env.test.ts src/lib/trelloMapping.test.ts src/lib/mondayMapping.test.ts src/lib/asanaMapping.test.ts src/lib/jiraMapping.test.ts src/lib/planAccess.test.ts src/lib/billingMapping.test.ts src/lib/teamAccess.test.ts src/lib/stripeErrors.test.ts src/lib/proposalPro.test.ts src/lib/openEnrollment.test.ts src/lib/benefitsReview.test.ts src/lib/benefitsEmail.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",
@@ -28,7 +28,7 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9",
     "eslint-config-next": "15.5.31",
-    "postcss": "^8.4.49",
+    "postcss": "^10.4.49",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.18",
     "typescript": "^5"
