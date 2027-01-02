@@ -253,6 +253,23 @@ create index if not exists benefits_review_leads_created_at_idx on public.benefi
 alter table public.benefits_review_leads enable row level security;
 revoke all on table public.benefits_review_leads from anon, authenticated;
 
+-- ---------- Benefits AI helper questions (server-only) ----------
+-- One row per answered question from the /benefits AI helper. Written only by the
+-- server with the service role key. Row level security is on with no policies and
+-- public roles have no table rights, so browsers cannot read or change any row.
+create table if not exists public.benefits_ai_questions (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null,
+  email text not null,
+  question text not null,
+  answer text not null,
+  source text not null default 'benefits-ai'
+);
+create index if not exists benefits_ai_questions_created_at_idx on public.benefits_ai_questions (created_at desc);
+alter table public.benefits_ai_questions enable row level security;
+revoke all on table public.benefits_ai_questions from anon, authenticated;
+
 -- ============================================================
 -- Row Level Security: each user sees and changes only their own rows
 -- ============================================================
