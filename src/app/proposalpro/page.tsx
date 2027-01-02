@@ -4,9 +4,9 @@ import { ProposalProForm } from "@/components/ProposalProForm";
 import { PROPOSALPRO_EMAIL, PROPOSAL_PACKAGES } from "@/lib/proposalPro";
 
 export const metadata: Metadata = {
-  title: "ProposalPro · ClearPath Project Solutions",
+  title: "ProposalPro · ClearPath Project & Benefits Solutions",
   description:
-    "ClearPath writes your proposal, RFP response, or statement of work for you. Drafted with the ClearPath planner and reviewed by a PMP-certified project manager.",
+    "ClearPath Project & Benefits Solutions writes your proposal, RFP response, or statement of work for you. Drafted with the ClearPath planner and reviewed by a PMP-certified project manager.",
 };
 
 const STEPS: { title: string; text: string }[] = [
@@ -117,7 +117,7 @@ export default function ProposalProPage() {
       <section className="mx-auto max-w-3xl rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600 shadow-sm">
         <h2 className="text-base font-semibold text-slate-900">Prefer to write it yourself?</h2>
         <p className="mt-1">
-          ClearPath AI Project Planner builds the plan, budget, risk log, and reports in the app.{" "}
+          ClearPath Project & Benefits Solutions builds the plan, budget, risk log, and reports in the app.{" "}
           <Link href="/pricing" className="font-medium text-brand-700 underline">
             See planner plans
           </Link>

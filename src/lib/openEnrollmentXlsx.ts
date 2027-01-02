@@ -8,7 +8,7 @@ import { formatLongDate, OPEN_ENROLLMENT_BENEFITS, openEnrollmentReadiness, type
 export async function buildOpenEnrollmentXlsx(plan: OpenEnrollmentPlan, todayIso: string = new Date().toISOString().slice(0, 10)): Promise<Buffer> {
   const ExcelJS = (await import("exceljs")).default;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "ClearPath AI Project Planner";
+  wb.creator = "ClearPath Project & Benefits Solutions";
   wb.title = plan.projectName;
   wb.created = new Date();
 

@@ -56,9 +56,9 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-bold text-brand-700">
+        <Link href="/" aria-label="ClearPath Project & Benefits Solutions" className="flex items-center gap-2 font-bold text-brand-700">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-black text-white">CP</span>
-          <span className="hidden sm:inline">ClearPath Planner</span>
+          <span className="hidden sm:inline">ClearPath</span>
         </Link>
         <nav className="ml-2 flex items-center gap-1 text-sm">
           <Link href="/dashboard" className="rounded-lg px-3 py-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900">

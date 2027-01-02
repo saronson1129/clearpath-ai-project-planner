@@ -3,7 +3,7 @@ import Link from "next/link";
 import { OpenEnrollmentGenerator } from "@/components/OpenEnrollmentGenerator";
 
 export const metadata: Metadata = {
-  title: "Open Enrollment Plan Generator · ClearPath Project Solutions",
+  title: "Open Enrollment Plan Generator · ClearPath Project & Benefits Solutions",
   description:
     "Build a tailored open enrollment project plan with calculated dates, dependencies, an Excel workbook and MS Project XML.",
 };

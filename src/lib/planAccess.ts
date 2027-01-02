@@ -1,5 +1,5 @@
 /**
- * Plan access rules for ClearPath AI Project Planner.
+ * Plan access rules for ClearPath Project & Benefits Solutions.
  * Pure module: no imports from the server or the browser. Used by all API routes and the UI.
  *
  * Plans: trial | starter | pro | team

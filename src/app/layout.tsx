@@ -6,8 +6,8 @@ import { SetupScreen } from "@/components/SetupScreen";
 import { setupRequired } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "ClearPath AI Project Planner",
-  description: "Plan projects from a brief. CRAID, budget, status reports, communications and exports for ClearPath Project Solutions.",
+  title: "ClearPath Project & Benefits Solutions",
+  description: "Benefits toolkits and project planning tools. Plan projects from a brief with CRAID, budget, status reports, communications and exports from ClearPath Project & Benefits Solutions.",
 };
 
 // Render on each request, so the hosted setup check reads the current environment variables.
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 clearpathsolutions14@gmail.com
               </a>
             </div>
-            ClearPath Project Solutions · ClearPath AI Project Planner
+            ClearPath Project & Benefits Solutions · Benefits toolkits and project planning tools
           </footer>
         </I18nProvider>
       </body>

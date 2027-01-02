@@ -36,7 +36,7 @@ export const PLANS = {
 
 /* ---------- Pro price fallback (used when STRIPE_PRICE_ID is not set) ---------- */
 
-export const PRO_PRODUCT_NAME = "ClearPath AI Project Planner Pro";
+export const PRO_PRODUCT_NAME = "ClearPath Project & Benefits Solutions Pro";
 export const PRO_PRICE_CENTS = 4900;
 
 /**

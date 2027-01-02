@@ -10,6 +10,7 @@ export default function HomePage() {
     <div className="space-y-10">
       <section className="rounded-2xl bg-gradient-to-br from-brand-700 via-brand-600 to-emerald-500 px-6 py-14 text-white shadow-lg sm:px-12">
         <div className="max-w-3xl space-y-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-100 sm:text-sm">{t("tagline")}</p>
           <h1 className="text-3xl font-extrabold leading-tight sm:text-5xl">{t("home.hero")}</h1>
           <p className="text-base text-emerald-50 sm:text-lg">{t("home.sub")}</p>
           <div className="flex flex-wrap gap-3 pt-2">

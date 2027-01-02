@@ -42,7 +42,7 @@ export const DEFAULT_TRELLO_LABELS: TrelloLabelSet = {
   medium: "Medium priority",
   low: "Low priority",
   subtasks: "Subtasks",
-  boardDescription: "Exported from ClearPath AI Project Planner.",
+  boardDescription: "Exported from ClearPath Project & Benefits Solutions.",
 };
 
 export type TrelloChecklistItemDraft = { name: string; complete: boolean };

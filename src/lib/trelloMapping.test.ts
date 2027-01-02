@@ -118,10 +118,10 @@ test("Trello board accepts another language label set for lists, labels and desc
     finish: "Fin",
     low: "Prioridad baja",
     subtasks: "Subtareas",
-    boardDescription: "Exportado desde ClearPath AI Project Planner.",
+    boardDescription: "Exportado desde ClearPath Project & Benefits Solutions.",
   };
   const board = buildTrelloBoard(plan, labels);
-  assert.equal(board.desc, "Exportado desde ClearPath AI Project Planner.");
+  assert.equal(board.desc, "Exportado desde ClearPath Project & Benefits Solutions.");
   assert.deepEqual(board.lists.map((l) => l.name), ["Diseño"]);
   const card = board.lists[0].cards[0];
   assert.deepEqual(card.labels, ["Prioridad baja"]);
@@ -148,6 +148,6 @@ test("Trello authorize URL has the required parameters and return URL", () => {
   const url = trelloAuthorizeUrl("https://clearpath.example.com/api/integrations/trello/callback", "abc123");
   assert.equal(
     url,
-    "https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&key=abc123&name=ClearPath%20AI%20Project%20Planner&return_url=https%3A%2F%2Fclearpath.example.com%2Fapi%2Fintegrations%2Ftrello%2Fcallback",
+    "https://trello.com/1/authorize?expiration=never&scope=read,write&response_type=token&key=abc123&name=ClearPath%20Project%20%26%20Benefits%20Solutions&return_url=https%3A%2F%2Fclearpath.example.com%2Fapi%2Fintegrations%2Ftrello%2Fcallback",
   );
 });
